@@ -807,7 +807,7 @@ public sealed partial class MainWindow : Window
     {
         ["mappings"] = "buttons", ["mouse"] = "mouse", ["motion"] = "motion",
         ["haptics"] = "rumble", ["triggers"] = "triggers", ["lighting"] = "lighting",
-        ["community"] = "community",
+        ["community"] = "community", ["library"] = "library",
     };
 
     /// Old page tags that are now tabs of the Controllers page.
@@ -831,6 +831,7 @@ public sealed partial class MainWindow : Window
             tag = "controller";
         }
         if (tag == "settings") { OpenSettings(); return; }
+        if (tag == "gameprofiles") { Select("games"); ShowGameProfiles(); return; }
         if (tag == "about")
         {
             // About lives under Settings now.

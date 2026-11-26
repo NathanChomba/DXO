@@ -2,82 +2,210 @@
 <Page
     x:Class="DXO.UI.Views.HomePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls2="using:DXO.UI.Controls"
+    xmlns:local="using:DXO.UI.Views">
 
+    <!-- Home: the controller workspace. One glance answers "is my pad working,
+         what does the game see, what am I playing", and every tile is one press away. -->
     <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Padding="{StaticResource DxoPagePadding}" Spacing="16">
+        <StackPanel Padding="24,8,24,24" Spacing="14">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Controller workspace" Style="{StaticResource DxoPageTitle}" />
+                <TextBlock Text="Map, tune and manage your controllers." Style="{StaticResource DxoPageSubtitle}" />
+            </StackPanel>
 
-            <!-- ===== Hero: DXO's own abstract art, no photos ===== -->
-            <Grid Height="220" CornerRadius="{StaticResource DxoCardRadius}"
-                  Background="{StaticResource DxoHeroBackground}"
-                  BorderBrush="{StaticResource DxoAccent}" BorderThickness="1">
-                <!-- concentric rings, a nod to a thumbstick seen from above -->
-                <Canvas HorizontalAlignment="Right" Width="420" Height="220" Opacity="0.55">
-                    <Ellipse Canvas.Left="150" Canvas.Top="-60" Width="340" Height="340" Stroke="{StaticResource DxoAccent}" StrokeThickness="1" />
-                    <Ellipse Canvas.Left="200" Canvas.Top="-10" Width="240" Height="240" Stroke="{StaticResource DxoAccent}" StrokeThickness="2" />
-                    <Ellipse Canvas.Left="250" Canvas.Top="40" Width="140" Height="140" Stroke="{StaticResource DxoAccent}" StrokeThickness="3" />
-                    <Ellipse Canvas.Left="295" Canvas.Top="85" Width="50" Height="50" Fill="{StaticResource DxoAccent}" Opacity="0.6" />
-                </Canvas>
-                <StackPanel VerticalAlignment="Bottom" Margin="28,0,0,24" Spacing="4">
-                    <TextBlock Text="DXO" FontSize="40" FontWeight="Bold" />
-                    <TextBlock Text="Your controller, your rules." FontSize="16" />
-                    <TextBlock Text="Remapping · Adaptive triggers · Lighting · Motion" Style="{StaticResource DxoCaption}" />
-                </StackPanel>
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.7*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ===== The selected controller, live ===== -->
+                <Button x:Name="HeroCard" Tag="controller" Click="Tile_Click" Padding="8,12,24,12" MinHeight="268"
+                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        CornerRadius="{StaticResource DxoCardRadius}" BorderBrush="{StaticResource DxoStroke}"
+                        Background="{StaticResource DxoHeroBackground}"
+                        AutomationProperties.Name="Open this controller">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.35*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <controls2:ControllerVisualizer x:Name="Visualizer" MaxHeight="250" IsHitTestVisible="False" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="12">
+                            <StackPanel>
+                                <TextBlock x:Name="PadName" Text="No controller connected" FontSize="17" FontWeight="SemiBold"
+                                           Foreground="{StaticResource DxoWhite}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="PadKind" Style="{StaticResource DxoCaption}" />
+                            </StackPanel>
+                            <Border x:Name="StatusChip" HorizontalAlignment="Left" Padding="11,4" CornerRadius="12" Background="{StaticResource DxoSurfaceRaised}">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <Ellipse x:Name="StatusDot" Width="7" Height="7" VerticalAlignment="Center" Fill="{StaticResource DxoTextMuted}" />
+                                    <TextBlock x:Name="StatusText" Text="Plug in a controller to start" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <Grid x:Name="Facts" ColumnSpacing="14" RowSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition /><RowDefinition /><RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Report rate" Style="{StaticResource DxoCaption}" />
+                                <TextBlock x:Name="RateValue" Grid.Column="1" Style="{StaticResource DxoMono}" Foreground="{StaticResource DxoWhite}" />
+                                <TextBlock Grid.Row="1" Text="Battery" Style="{StaticResource DxoCaption}" />
+                                <TextBlock x:Name="BatteryValue" Grid.Row="1" Grid.Column="1" Style="{StaticResource DxoMono}" Foreground="{StaticResource DxoWhite}" />
+                                <TextBlock Grid.Row="2" Text="Profile" Style="{StaticResource DxoCaption}" />
+                                <TextBlock x:Name="ProfileValue" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+
+                <!-- ===== What games see ===== -->
+                <Border Grid.Column="1" Style="{StaticResource DxoCard}" Padding="18">
+                    <StackPanel Spacing="14">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE7B3;" FontSize="18" Foreground="{StaticResource DxoWhite}" />
+                                <TextBlock Text="What games see" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" />
+                            </StackPanel>
+                        </Grid>
+                        <Border Background="{StaticResource DxoSurfaceLow}" CornerRadius="10" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <TextBlock x:Name="GamesSeeText" Text="Nothing yet" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" />
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <Ellipse x:Name="VirtualDot" Width="7" Height="7" VerticalAlignment="Center" Fill="{StaticResource DxoTextMuted}" />
+                                    <TextBlock x:Name="VirtualText" Text="No virtual controller" Style="{StaticResource DxoCaption}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon Glyph="&#xEA18;" FontSize="18" Foreground="{StaticResource DxoTextSecondary}" />
+                            <StackPanel>
+                                <TextBlock x:Name="HideText" Text="Real controller visible to games" Foreground="{StaticResource DxoWhite}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse x:Name="HidHideDot" Width="7" Height="7" VerticalAlignment="Center" Fill="{StaticResource DxoSuccess}" />
+                                    <TextBlock x:Name="HidHideText" Text="HidHide ready" Style="{StaticResource DxoCaption}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button Tag="virtual" Click="Tile_Click" Content="Change what games see" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Border>
             </Grid>
 
-            <!-- ===== Quick actions ===== -->
-            <TextBlock Text="Quick actions" Style="{StaticResource DxoSectionTitle}" />
-            <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="280" ItemHeight="76">
-                <Button Tag="controller" Click="Tile_Click" Style="{StaticResource DxoTile}">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE7FC;" />
-                        <StackPanel><TextBlock Text="My Controller" FontWeight="SemiBold" /><TextBlock Text="Battery, connection, live input" Style="{StaticResource DxoCaption}" /></StackPanel>
+            <!-- ===== Shortcuts into the profile ===== -->
+            <Grid x:Name="TileRow" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                    <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Button Tag="library" Click="Tile_Click" Style="{StaticResource DxoTile}" Margin="0">
+                    <StackPanel Spacing="10">
+                        <FontIcon Glyph="&#xE8F1;" FontSize="20" HorizontalAlignment="Left" />
+                        <StackPanel><TextBlock Text="Profiles" FontWeight="SemiBold" /><TextBlock Text="Make and switch profiles" Style="{StaticResource DxoCaption}" /></StackPanel>
                     </StackPanel>
                 </Button>
-                <Button Tag="profiles" Click="Tile_Click" Style="{StaticResource DxoTile}">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE77B;" />
-                        <StackPanel><TextBlock Text="Profiles" FontWeight="SemiBold" /><TextBlock Text="Create, load and switch profiles" Style="{StaticResource DxoCaption}" /></StackPanel>
+                <Button Grid.Column="1" Tag="mappings" Click="Tile_Click" Style="{StaticResource DxoTile}" Margin="0">
+                    <StackPanel Spacing="10">
+                        <FontIcon Glyph="&#xE7FC;" FontSize="20" HorizontalAlignment="Left" />
+                        <StackPanel><TextBlock Text="Buttons" FontWeight="SemiBold" /><TextBlock Text="Remaps and combos" Style="{StaticResource DxoCaption}" /></StackPanel>
                     </StackPanel>
                 </Button>
-                <Button Tag="virtual" Click="Tile_Click" Style="{StaticResource DxoTile}">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE7F4;" />
-                        <StackPanel><TextBlock Text="Virtual Device" FontWeight="SemiBold" /><TextBlock Text="What games see" Style="{StaticResource DxoCaption}" /></StackPanel>
+                <Button Grid.Column="2" Tag="motion" Click="Tile_Click" Style="{StaticResource DxoTile}" Margin="0">
+                    <StackPanel Spacing="10">
+                        <FontIcon Glyph="&#xE7AD;" FontSize="20" HorizontalAlignment="Left" />
+                        <StackPanel><TextBlock Text="Motion and gyro" FontWeight="SemiBold" /><TextBlock Text="Aim with the pad" Style="{StaticResource DxoCaption}" /></StackPanel>
                     </StackPanel>
                 </Button>
-                <Button Tag="lighting" Click="Tile_Click" Style="{StaticResource DxoTile}">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE790;" />
-                        <StackPanel><TextBlock Text="Lighting" FontWeight="SemiBold" /><TextBlock Text="Light bar colour and player LEDs" Style="{StaticResource DxoCaption}" /></StackPanel>
+                <Button Grid.Column="3" Tag="triggers" Click="Tile_Click" Style="{StaticResource DxoTile}" Margin="0">
+                    <StackPanel Spacing="10">
+                        <FontIcon Glyph="&#xE945;" FontSize="20" HorizontalAlignment="Left" />
+                        <StackPanel><TextBlock Text="Adaptive triggers" FontWeight="SemiBold" /><TextBlock Text="Resistance effects" Style="{StaticResource DxoCaption}" /></StackPanel>
                     </StackPanel>
                 </Button>
-                <Button Tag="triggers" Click="Tile_Click" Style="{StaticResource DxoTile}">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE945;" />
-                        <StackPanel><TextBlock Text="Adaptive Triggers" FontWeight="SemiBold" /><TextBlock Text="Resistance and click effects" Style="{StaticResource DxoCaption}" /></StackPanel>
+                <Button Grid.Column="4" Tag="lighting" Click="Tile_Click" Style="{StaticResource DxoTile}" Margin="0">
+                    <StackPanel Spacing="10">
+                        <FontIcon Glyph="&#xE781;" FontSize="20" HorizontalAlignment="Left" />
+                        <StackPanel><TextBlock Text="Light and rumble" FontWeight="SemiBold" /><TextBlock Text="Feedback on the pad" Style="{StaticResource DxoCaption}" /></StackPanel>
                     </StackPanel>
                 </Button>
-                <Button Tag="settings" Click="Tile_Click" Style="{StaticResource DxoTile}">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE713;" />
-                        <StackPanel><TextBlock Text="Settings" FontWeight="SemiBold" /><TextBlock Text="Drivers, startup, safety" Style="{StaticResource DxoCaption}" /></StackPanel>
+                <Button Grid.Column="5" Tag="gameprofiles" Click="Tile_Click" Style="{StaticResource DxoTile}" Margin="0">
+                    <StackPanel Spacing="10">
+                        <FontIcon Glyph="&#xE768;" FontSize="20" HorizontalAlignment="Left" />
+                        <StackPanel><TextBlock Text="Game profiles" FontWeight="SemiBold" /><TextBlock Text="A profile per game" Style="{StaticResource DxoCaption}" /></StackPanel>
                     </StackPanel>
                 </Button>
-            </VariableSizedWrapGrid>
+            </Grid>
 
-            <!-- ===== What's new ===== -->
-            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                      Background="{StaticResource DxoSurface}" Header="What's new in DXO v0.2">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="• Up to four controllers, each with its own name, emulation and game profiles" TextWrapping="Wrap" />
-                    <TextBlock Text="• Player colours on the light bar, or your own colour per controller" TextWrapping="Wrap" />
-                    <TextBlock Text="• Macros, a shift layer (hold PS for a second set of mappings), touchpad and stick as mouse" TextWrapping="Wrap" />
-                    <TextBlock Text="• Bluetooth controllers turn off when left idle" TextWrapping="Wrap" />
-                    <TextBlock Text="• Everything a profile holds is now on one Profiles page with tabs" TextWrapping="Wrap" />
-                    <TextBlock Text="• Runs as administrator by itself: no admin terminal needed" TextWrapping="Wrap" />
-                </StackPanel>
-            </Expander>
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.7*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ===== Profiles ===== -->
+                <Border Style="{StaticResource DxoCard}" Padding="16,14">
+                    <StackPanel Spacing="4">
+                        <Grid Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE81C;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                                <TextBlock Text="Profiles" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" />
+                            </StackPanel>
+                            <HyperlinkButton Tag="library" Click="Tile_Click" Content="View all" HorizontalAlignment="Right" Padding="4,0" />
+                        </Grid>
+                        <ItemsControl x:Name="ProfileList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Grid Padding="2,8" BorderBrush="{StaticResource DxoStroke}" BorderThickness="0,1,0,0" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7FC;" FontSize="18" Foreground="{StaticResource DxoTextSecondary}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind}" Foreground="{StaticResource DxoWhite}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="ProfileEmpty" Text="No saved profiles yet." Style="{StaticResource DxoCaption}" Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Recently played ===== -->
+                <Border Grid.Column="1" Style="{StaticResource DxoCard}" Padding="16,14">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE768;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                                <TextBlock Text="Recently played" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" />
+                            </StackPanel>
+                            <HyperlinkButton Tag="games" Click="Tile_Click" Content="Open Play" HorizontalAlignment="Right" Padding="4,0" />
+                        </Grid>
+                        <ItemsControl x:Name="RecentGames">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="10" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:RecentGame">
+                                    <StackPanel Width="96" Spacing="6">
+                                        <Grid Height="128" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}">
+                                            <TextBlock Text="{x:Bind Initials}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource DxoTextMuted}" />
+                                            <Image Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                                        </Grid>
+                                        <TextBlock Text="{x:Bind Name}" FontSize="12" Foreground="{StaticResource DxoWhite}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="GamesEmpty" Text="Games you play from DXO show up here." Style="{StaticResource DxoCaption}" Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>
