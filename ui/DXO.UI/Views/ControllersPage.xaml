@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="DXO.UI.Views.ControllersPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Everything about one controller in one place: what it is and its live
+         input (Overview), what games see (the old Virtual Device page), and the
+         raw input and timing (Input monitor, the old Diagnostics page). The
+         pills at the top of the window pick which controller. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Padding="24,8,24,0" Spacing="2">
+            <TextBlock x:Name="TitleText" Text="Controllers" Style="{StaticResource DxoPageTitle}" />
+            <TextBlock x:Name="SubtitleText" Style="{StaticResource DxoPageSubtitle}" />
+            <SelectorBar x:Name="Tabs" Margin="-12,2,0,0" SelectionChanged="Tabs_SelectionChanged">
+                <SelectorBarItem Text="Overview" Tag="overview">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE7FC;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="What games see" Tag="virtual">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE7B3;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Input monitor" Tag="monitor">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE9D9;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+            </SelectorBar>
+        </StackPanel>
+
+        <Frame x:Name="Inner" Grid.Row="1" />
+    </Grid>
+</Page>

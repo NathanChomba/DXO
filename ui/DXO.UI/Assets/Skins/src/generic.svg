@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1100" fill="none" stroke="#EEEEF2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="gn-half">
+      <path d="M300 182C340 128 428 104 516 110C548 112 566 126 570 150" stroke-width="4.5"/>
+      <path d="M226 266C296 196 404 160 560 162" stroke-width="4.5"/>
+      <path d="M238 254C306 200 406 174 556 174" stroke-width="2.5"/>
+      <path d="M140 560C114 680 104 800 114 900" stroke-width="2.5"/>
+      <path d="M560 808C480 826 418 878 372 940" stroke-width="2.5"/>
+      <rect x="664" y="332" width="76" height="28" rx="14" stroke-width="4"/>
+      <circle cx="575" cy="620" r="112" stroke-width="2.5"/>
+      <circle cx="575" cy="620" r="86" stroke-width="4.5"/>
+      <circle cx="575" cy="620" r="70" stroke-width="2.5"/>
+      <circle cx="575" cy="620" r="48" stroke-width="2.5"/>
+    </g>
+  </defs>
+
+  <path d="M800 186C700 186 630 176 570 164C490 148 400 148 330 168C260 188 220 230 192 296C142 420 102 600 86 780C76 906 106 1000 164 1034C218 1064 280 1048 314 1000C352 944 388 872 438 834C486 798 544 790 612 790H988C1056 790 1114 798 1162 834C1212 872 1248 944 1286 1000C1320 1048 1382 1064 1436 1034C1494 1000 1524 906 1514 780C1498 600 1458 420 1408 296C1380 230 1340 188 1270 168C1200 148 1110 148 1030 164C970 176 900 186 800 186Z" stroke-width="6"/>
+  <use xlink:href="#gn-half"/>
+  <use xlink:href="#gn-half" transform="translate(1600 0) scale(-1 1)"/>
+
+  <circle cx="356" cy="390" r="128" stroke-width="2.5"/>
+  <path d="M330 306H382Q388 306 388 312V358H434Q440 358 440 364V416Q440 422 434 422H388V468Q388 474 382 474H330Q324 474 324 468V422H278Q272 422 272 416V364Q272 358 278 358H324V312Q324 306 330 306Z" stroke-width="4.5"/>
+  <path d="M356 322L348 336H364ZM356 458L348 444H364ZM288 390L302 382V398ZM424 390L410 382V398Z" stroke-width="2.5"/>
+
+  <circle cx="1244" cy="390" r="150" stroke-width="2.5"/>
+  <circle cx="1244" cy="296" r="44" stroke-width="4.5"/><circle cx="1244" cy="296" r="8" fill="#EEEEF2" stroke="none"/>
+  <circle cx="1150" cy="390" r="44" stroke-width="4.5"/><circle cx="1150" cy="390" r="8" fill="#EEEEF2" stroke="none"/>
+  <circle cx="1338" cy="390" r="44" stroke-width="4.5"/><circle cx="1338" cy="390" r="8" fill="#EEEEF2" stroke="none"/>
+  <circle cx="1244" cy="484" r="44" stroke-width="4.5"/><circle cx="1244" cy="484" r="8" fill="#EEEEF2" stroke="none"/>
+
+  <circle cx="800" cy="460" r="48" stroke-width="4.5"/>
+  <text x="800" y="470" fill="#EEEEF2" stroke="none" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="24" letter-spacing="4" text-anchor="middle">DXO</text>
+  <path d="M760 226H840" stroke-width="5" stroke-dasharray="4 24"/>
+</svg>

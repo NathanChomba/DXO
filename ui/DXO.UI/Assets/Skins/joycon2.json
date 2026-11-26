@@ -1,0 +1,104 @@
+{
+    "name":  "Joy-Con 2 pair",
+    "image":  "joycon2.png",
+    "width":  1600,
+    "height":  1100,
+    "controls":  {
+                     "dpad_up":  {
+                                     "shape":  "circle",
+                                     "x":  630,
+                                     "y":  482,
+                                     "r":  40
+                                 },
+                     "dpad_down":  {
+                                       "shape":  "circle",
+                                       "x":  630,
+                                       "y":  646,
+                                       "r":  40
+                                   },
+                     "dpad_left":  {
+                                       "shape":  "circle",
+                                       "x":  548,
+                                       "y":  564,
+                                       "r":  40
+                                   },
+                     "dpad_right":  {
+                                        "shape":  "circle",
+                                        "x":  712,
+                                        "y":  564,
+                                        "r":  40
+                                    },
+                     "btn_north":  {
+                                       "shape":  "circle",
+                                       "x":  970,
+                                       "y":  197,
+                                       "r":  40
+                                   },
+                     "btn_west":  {
+                                      "shape":  "circle",
+                                      "x":  888,
+                                      "y":  279,
+                                      "r":  40
+                                  },
+                     "btn_east":  {
+                                      "shape":  "circle",
+                                      "x":  1052,
+                                      "y":  279,
+                                      "r":  40
+                                  },
+                     "btn_south":  {
+                                       "shape":  "circle",
+                                       "x":  970,
+                                       "y":  361,
+                                       "r":  40
+                                   },
+                     "btn_select":  {
+                                        "shape":  "circle",
+                                        "x":  721,
+                                        "y":  130,
+                                        "r":  24
+                                    },
+                     "btn_start":  {
+                                       "shape":  "circle",
+                                       "x":  879,
+                                       "y":  130,
+                                       "r":  24
+                                   },
+                     "btn_home":  {
+                                      "shape":  "circle",
+                                      "x":  954,
+                                      "y":  790,
+                                      "r":  30
+                                  },
+                     "shoulder_l":  {
+                                        "shape":  "rect",
+                                        "x":  560,
+                                        "y":  100,
+                                        "w":  140,
+                                        "h":  40,
+                                        "r":  18
+                                    },
+                     "shoulder_r":  {
+                                        "shape":  "rect",
+                                        "x":  1040,
+                                        "y":  100,
+                                        "w":  140,
+                                        "h":  40,
+                                        "r":  18
+                                    },
+                     "stick_l":  {
+                                     "shape":  "stick",
+                                     "x":  630,
+                                     "y":  282,
+                                     "r":  80,
+                                     "travel":  40
+                                 },
+                     "stick_r":  {
+                                     "shape":  "stick",
+                                     "x":  970,
+                                     "y":  562,
+                                     "r":  80,
+                                     "travel":  40
+                                 }
+                 }
+}

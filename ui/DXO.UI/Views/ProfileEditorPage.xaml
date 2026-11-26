@@ -78,13 +78,30 @@
                 <TextBlock x:Name="EditingText" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" TextWrapping="Wrap" />
             </StackPanel>
             <SelectorBar x:Name="Tabs" Margin="-12,6,0,0" SelectionChanged="Tabs_SelectionChanged">
-                <SelectorBarItem Text="Library" Tag="library" />
-                <SelectorBarItem Text="Buttons" Tag="buttons" />
-                <SelectorBarItem Text="Mouse" Tag="mouse" />
-                <SelectorBarItem Text="Motion" Tag="motion" />
-                <SelectorBarItem Text="Rumble and sound" Tag="rumble" />
-                <SelectorBarItem Text="Triggers" Tag="triggers" />
-                <SelectorBarItem Text="Lighting" Tag="lighting" />
+                <SelectorBarItem Text="Library" Tag="library">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE8F1;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Buttons" Tag="buttons">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE7FC;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Mouse" Tag="mouse">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE962;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Motion" Tag="motion">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE7AD;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Rumble and sound" Tag="rumble">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE877;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Triggers" Tag="triggers">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE945;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Lighting" Tag="lighting">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE781;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem Text="Community" Tag="community">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE716;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
             </SelectorBar>
         </StackPanel>
 

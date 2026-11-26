@@ -121,7 +121,7 @@ public sealed partial class ProfileEditorPage : Page
     /// The selected controller changed: show the new one's profile.
     public void ReloadInner()
     {
-        if (LastTab != "library") Open(LastTab);
+        if (LastTab is not ("library" or "community")) Open(LastTab);
         else UpdateHeader();
     }
 
@@ -143,6 +143,7 @@ public sealed partial class ProfileEditorPage : Page
             "rumble" => typeof(HapticsPage),
             "triggers" => typeof(TriggersPage),
             "lighting" => typeof(LightingPage),
+            "community" => typeof(CommunityPage),
             _ => typeof(ProfilesPage),
         };
         Inner.Navigate(page, "embedded", new SuppressNavigationTransitionInfo());
@@ -157,7 +158,7 @@ public sealed partial class ProfileEditorPage : Page
 
     /// The tab already says what this is: hide the page's own big title and
     /// tighten its top padding so it sits under the tabs.
-    private static void Embed(Page p)
+    internal static void Embed(Page p)
     {
         var content = p.Content is ScrollViewer sv ? sv.Content : p.Content;
         if (content is not Panel root) return;
@@ -186,6 +187,12 @@ public sealed partial class ProfileEditorPage : Page
             EditingText.Text = LastTab == "library"
                 ? "All your saved profiles. Connect a controller to edit the one it's using live."
                 : "No controller connected: plug one in to edit its profile live.";
+            EditingDot.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (LastTab == "community")
+        {
+            EditingText.Text = "Setups other players shared, by game. Nothing is uploaded unless you choose to share.";
             EditingDot.Visibility = Visibility.Collapsed;
             return;
         }

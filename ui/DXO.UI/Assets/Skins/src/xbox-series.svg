@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1100" fill="none" stroke="#EEEEF2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="xs-half">
+      <!-- textured trigger and bumper -->
+      <path d="M318 148C360 96 450 74 540 84C566 88 582 102 586 124" stroke-width="4.5"/>
+      <path d="M352 124L372 108M384 112L404 98M418 104L438 92M454 98L472 90M490 96L506 90" stroke-width="2.5"/>
+      <path d="M222 232C290 164 400 128 548 128C574 128 592 138 600 152" stroke-width="4.5"/>
+      <path d="M236 220C300 166 400 140 540 140" stroke-width="2.5"/>
+      <!-- grip texture and seam -->
+      <path d="M150 470C116 590 96 720 92 840" stroke-width="2.5"/>
+      <path d="M128 560l20 8M118 600l20 8M110 640l20 8M104 680l20 8M100 720l20 8M98 760l20 8" stroke-width="2.5"/>
+      <path d="M520 790C440 812 380 870 330 940" stroke-width="2.5"/>
+      <!-- view/menu style small button -->
+      <circle cx="680" cy="352" r="24" stroke-width="4"/>
+    </g>
+  </defs>
+
+  <path d="M800 175C700 175 640 160 580 140C520 120 440 118 360 135C290 150 240 185 210 240C160 330 100 520 70 700C50 830 55 950 110 1010C160 1060 230 1050 270 1000C320 935 380 860 440 820C490 788 540 780 600 780H1000C1060 780 1110 788 1160 820C1220 860 1280 935 1330 1000C1370 1050 1440 1060 1490 1010C1545 950 1550 830 1530 700C1500 520 1440 330 1390 240C1360 185 1310 150 1240 135C1160 118 1080 120 1020 140C960 160 900 175 800 175Z" stroke-width="6"/>
+  <use xlink:href="#xs-half"/>
+  <use xlink:href="#xs-half" transform="translate(1600 0) scale(-1 1)"/>
+
+  <!-- centre button with DXO mark, view, menu, share -->
+  <circle cx="800" cy="262" r="56" stroke-width="4.5"/>
+  <text x="800" y="272" fill="#EEEEF2" stroke="none" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="26" letter-spacing="4" text-anchor="middle">DXO</text>
+  <rect x="669" y="343" width="14" height="10" rx="2" stroke-width="2.5"/><rect x="677" y="351" width="14" height="10" rx="2" stroke-width="2.5"/>
+  <path d="M908 345h22M908 352h22M908 359h22" stroke-width="2.5"/>
+  <rect x="776" y="396" width="48" height="24" rx="12" stroke-width="4"/>
+
+  <!-- left stick -->
+  <circle cx="430" cy="352" r="118" stroke-width="2.5"/>
+  <circle cx="430" cy="352" r="90" stroke-width="4.5"/>
+  <circle cx="430" cy="352" r="74" stroke-width="2.5"/>
+  <circle cx="430" cy="352" r="50" stroke-width="2.5"/>
+
+  <!-- hybrid d-pad: faceted dish -->
+  <circle cx="600" cy="610" r="96" stroke-width="2.5"/>
+  <circle cx="600" cy="610" r="76" stroke-width="4.5"/>
+  <path d="M600 534V686M524 610H676M546 556L654 664M654 556L546 664" stroke-width="2.5"/>
+  <path d="M600 544L592 558H608ZM600 676L592 662H608ZM534 610L548 602V618ZM666 610L652 602V618Z" stroke-width="2.5"/>
+
+  <!-- right stick -->
+  <circle cx="1010" cy="610" r="118" stroke-width="2.5"/>
+  <circle cx="1010" cy="610" r="90" stroke-width="4.5"/>
+  <circle cx="1010" cy="610" r="74" stroke-width="2.5"/>
+  <circle cx="1010" cy="610" r="50" stroke-width="2.5"/>
+
+  <!-- face buttons with letters -->
+  <g font-family="Inter, Segoe UI, sans-serif" font-weight="600" font-size="38" text-anchor="middle" fill="#EEEEF2" stroke="none">
+    <text x="1190" y="268">Y</text><text x="1092" y="366">X</text><text x="1288" y="366">B</text><text x="1190" y="464">A</text>
+  </g>
+  <circle cx="1190" cy="254" r="46" stroke-width="4.5"/>
+  <circle cx="1092" cy="352" r="46" stroke-width="4.5"/>
+  <circle cx="1288" cy="352" r="46" stroke-width="4.5"/>
+  <circle cx="1190" cy="450" r="46" stroke-width="4.5"/>
+</svg>

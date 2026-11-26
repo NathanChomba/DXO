@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" fill="none" stroke="#EEEEF2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- left half: taller and wider than the first Joy-Con -->
+  <path d="M630 56H762Q780 56 780 74V1026Q780 1044 762 1044H630C544 1044 474 974 474 888V212C474 126 544 56 630 56Z" stroke-width="6"/>
+  <path d="M630 72H764V1028H630C552 1028 490 966 490 888V212C490 134 552 72 630 72Z" stroke-width="2.5"/>
+  <path d="M488 172C500 110 552 68 622 62" stroke-width="12"/>
+  <!-- rail: SL/SR, lights, mouse sensor -->
+  <path d="M786 240V400M786 700V860" stroke-width="5"/>
+  <path d="M780 480V620" stroke-width="5" stroke-dasharray="0 35"/>
+  <circle cx="752" cy="980" r="12" stroke-width="3"/>
+  <path d="M700 130H742" stroke-width="5"/>
+  <circle cx="630" cy="282" r="104" stroke-width="2.5"/>
+  <circle cx="630" cy="282" r="80" stroke-width="4.5"/>
+  <circle cx="630" cy="282" r="64" stroke-width="2.5"/>
+  <circle cx="630" cy="282" r="42" stroke-width="2.5"/>
+  <circle cx="630" cy="482" r="40" stroke-width="4.5"/><path d="M630 469L621 486H639Z" stroke-width="2.5"/>
+  <circle cx="548" cy="564" r="40" stroke-width="4.5"/><path d="M535 564L552 555V573Z" stroke-width="2.5"/>
+  <circle cx="712" cy="564" r="40" stroke-width="4.5"/><path d="M725 564L708 555V573Z" stroke-width="2.5"/>
+  <circle cx="630" cy="646" r="40" stroke-width="4.5"/><path d="M630 659L621 642H639Z" stroke-width="2.5"/>
+  <rect x="608" y="790" width="44" height="44" rx="10" stroke-width="4"/><circle cx="630" cy="812" r="11" stroke-width="2.5"/>
+
+  <!-- right half -->
+  <path d="M970 56H838Q820 56 820 74V1026Q820 1044 838 1044H970C1056 1044 1126 974 1126 888V212C1126 126 1056 56 970 56Z" stroke-width="6"/>
+  <path d="M970 72H836V1028H970C1048 1028 1110 966 1110 888V212C1110 134 1048 72 970 72Z" stroke-width="2.5"/>
+  <path d="M1112 172C1100 110 1048 68 978 62" stroke-width="12"/>
+  <path d="M814 240V400M814 700V860" stroke-width="5"/>
+  <path d="M820 480V620" stroke-width="5" stroke-dasharray="0 35"/>
+  <circle cx="848" cy="980" r="12" stroke-width="3"/>
+  <path d="M858 130H900M879 109V151" stroke-width="5"/>
+  <g font-family="Inter, Segoe UI, sans-serif" font-weight="600" font-size="32" text-anchor="middle" fill="#EEEEF2" stroke="none">
+    <text x="970" y="208">X</text><text x="888" y="290">Y</text><text x="1052" y="290">A</text><text x="970" y="372">B</text>
+  </g>
+  <circle cx="970" cy="197" r="40" stroke-width="4.5"/>
+  <circle cx="888" cy="279" r="40" stroke-width="4.5"/>
+  <circle cx="1052" cy="279" r="40" stroke-width="4.5"/>
+  <circle cx="970" cy="361" r="40" stroke-width="4.5"/>
+  <circle cx="970" cy="562" r="104" stroke-width="2.5"/>
+  <circle cx="970" cy="562" r="80" stroke-width="4.5"/>
+  <circle cx="970" cy="562" r="64" stroke-width="2.5"/>
+  <circle cx="970" cy="562" r="42" stroke-width="2.5"/>
+  <circle cx="954" cy="790" r="30" stroke-width="4"/><path d="M942 794L954 782L966 794V802H942Z" stroke-width="2.5"/>
+  <circle cx="954" cy="880" r="30" stroke-width="4.5"/>
+  <text x="954" y="892" fill="#EEEEF2" stroke="none" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="32" text-anchor="middle">C</text>
+  <text x="800" y="1086" fill="#EEEEF2" stroke="none" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="24" letter-spacing="5" text-anchor="middle">DXO</text>
+</svg>

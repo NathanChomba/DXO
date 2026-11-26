@@ -1,23 +1,112 @@
 {
-  "name": "Xbox Series / generic",
-  "image": "xbox-series.png",
-  "width": 1600,
-  "height": 1147,
-  "controls": {
-    "dpad_up":    { "shape": "rect",   "x": 596,  "y": 511, "w": 78,  "h": 72,  "r": 12 },
-    "dpad_down":  { "shape": "rect",   "x": 596,  "y": 666, "w": 78,  "h": 72,  "r": 12 },
-    "dpad_left":  { "shape": "rect",   "x": 518,  "y": 588, "w": 72,  "h": 78,  "r": 12 },
-    "dpad_right": { "shape": "rect",   "x": 674,  "y": 588, "w": 72,  "h": 78,  "r": 12 },
-    "btn_north":  { "shape": "circle", "x": 1195, "y": 240, "r": 52 },
-    "btn_west":   { "shape": "circle", "x": 1088, "y": 345, "r": 52 },
-    "btn_east":   { "shape": "circle", "x": 1301, "y": 345, "r": 52 },
-    "btn_south":  { "shape": "circle", "x": 1195, "y": 449, "r": 52 },
-    "btn_select": { "shape": "circle", "x": 689,  "y": 343, "r": 33 },
-    "btn_start":  { "shape": "circle", "x": 913,  "y": 343, "r": 33 },
-    "btn_home":   { "shape": "rect",   "x": 801,  "y": 431, "w": 82,  "h": 42,  "r": 21 },
-    "shoulder_l": { "shape": "rect",   "x": 400,  "y": 86,  "w": 210, "h": 36,  "r": 18 },
-    "shoulder_r": { "shape": "rect",   "x": 1200, "y": 86,  "w": 210, "h": 36,  "r": 18 },
-    "stick_l":    { "shape": "stick",  "x": 407,  "y": 340, "r": 62,  "travel": 48 },
-    "stick_r":    { "shape": "stick",  "x": 1000, "y": 572, "r": 62,  "travel": 48 }
-  }
+    "name":  "Xbox Series X|S",
+    "image":  "xbox-series.png",
+    "width":  1600,
+    "height":  1100,
+    "controls":  {
+                     "dpad_up":  {
+                                     "shape":  "rect",
+                                     "x":  600,
+                                     "y":  566,
+                                     "w":  44,
+                                     "h":  60,
+                                     "r":  14
+                                 },
+                     "dpad_down":  {
+                                       "shape":  "rect",
+                                       "x":  600,
+                                       "y":  654,
+                                       "w":  44,
+                                       "h":  60,
+                                       "r":  14
+                                   },
+                     "dpad_left":  {
+                                       "shape":  "rect",
+                                       "x":  556,
+                                       "y":  610,
+                                       "w":  60,
+                                       "h":  44,
+                                       "r":  14
+                                   },
+                     "dpad_right":  {
+                                        "shape":  "rect",
+                                        "x":  644,
+                                        "y":  610,
+                                        "w":  60,
+                                        "h":  44,
+                                        "r":  14
+                                    },
+                     "btn_north":  {
+                                       "shape":  "circle",
+                                       "x":  1190,
+                                       "y":  254,
+                                       "r":  46
+                                   },
+                     "btn_west":  {
+                                      "shape":  "circle",
+                                      "x":  1092,
+                                      "y":  352,
+                                      "r":  46
+                                  },
+                     "btn_east":  {
+                                      "shape":  "circle",
+                                      "x":  1288,
+                                      "y":  352,
+                                      "r":  46
+                                  },
+                     "btn_south":  {
+                                       "shape":  "circle",
+                                       "x":  1190,
+                                       "y":  450,
+                                       "r":  46
+                                   },
+                     "btn_select":  {
+                                        "shape":  "circle",
+                                        "x":  680,
+                                        "y":  352,
+                                        "r":  24
+                                    },
+                     "btn_start":  {
+                                       "shape":  "circle",
+                                       "x":  920,
+                                       "y":  352,
+                                       "r":  24
+                                   },
+                     "btn_home":  {
+                                      "shape":  "circle",
+                                      "x":  800,
+                                      "y":  262,
+                                      "r":  56
+                                  },
+                     "shoulder_l":  {
+                                        "shape":  "rect",
+                                        "x":  410,
+                                        "y":  170,
+                                        "w":  300,
+                                        "h":  50,
+                                        "r":  20
+                                    },
+                     "shoulder_r":  {
+                                        "shape":  "rect",
+                                        "x":  1190,
+                                        "y":  170,
+                                        "w":  300,
+                                        "h":  50,
+                                        "r":  20
+                                    },
+                     "stick_l":  {
+                                     "shape":  "stick",
+                                     "x":  430,
+                                     "y":  352,
+                                     "r":  90,
+                                     "travel":  44
+                                 },
+                     "stick_r":  {
+                                     "shape":  "stick",
+                                     "x":  1010,
+                                     "y":  610,
+                                     "r":  90,
+                                     "travel":  44
+                                 }
+                 }
 }

@@ -1,0 +1,116 @@
+{
+    "name":  "Generic pad",
+    "image":  "generic.png",
+    "width":  1600,
+    "height":  1100,
+    "controls":  {
+                     "dpad_up":  {
+                                     "shape":  "rect",
+                                     "x":  356,
+                                     "y":  332,
+                                     "w":  64,
+                                     "h":  52,
+                                     "r":  14
+                                 },
+                     "dpad_down":  {
+                                       "shape":  "rect",
+                                       "x":  356,
+                                       "y":  448,
+                                       "w":  64,
+                                       "h":  52,
+                                       "r":  14
+                                   },
+                     "dpad_left":  {
+                                       "shape":  "rect",
+                                       "x":  298,
+                                       "y":  390,
+                                       "w":  52,
+                                       "h":  64,
+                                       "r":  14
+                                   },
+                     "dpad_right":  {
+                                        "shape":  "rect",
+                                        "x":  414,
+                                        "y":  390,
+                                        "w":  52,
+                                        "h":  64,
+                                        "r":  14
+                                    },
+                     "btn_north":  {
+                                       "shape":  "circle",
+                                       "x":  1244,
+                                       "y":  296,
+                                       "r":  44
+                                   },
+                     "btn_west":  {
+                                      "shape":  "circle",
+                                      "x":  1150,
+                                      "y":  390,
+                                      "r":  44
+                                  },
+                     "btn_east":  {
+                                      "shape":  "circle",
+                                      "x":  1338,
+                                      "y":  390,
+                                      "r":  44
+                                  },
+                     "btn_south":  {
+                                       "shape":  "circle",
+                                       "x":  1244,
+                                       "y":  484,
+                                       "r":  44
+                                   },
+                     "btn_select":  {
+                                        "shape":  "rect",
+                                        "x":  702,
+                                        "y":  346,
+                                        "w":  76,
+                                        "h":  28,
+                                        "r":  14
+                                    },
+                     "btn_start":  {
+                                       "shape":  "rect",
+                                       "x":  898,
+                                       "y":  346,
+                                       "w":  76,
+                                       "h":  28,
+                                       "r":  14
+                                   },
+                     "btn_home":  {
+                                      "shape":  "circle",
+                                      "x":  800,
+                                      "y":  460,
+                                      "r":  48
+                                  },
+                     "shoulder_l":  {
+                                        "shape":  "rect",
+                                        "x":  400,
+                                        "y":  210,
+                                        "w":  300,
+                                        "h":  50,
+                                        "r":  20
+                                    },
+                     "shoulder_r":  {
+                                        "shape":  "rect",
+                                        "x":  1200,
+                                        "y":  210,
+                                        "w":  300,
+                                        "h":  50,
+                                        "r":  20
+                                    },
+                     "stick_l":  {
+                                     "shape":  "stick",
+                                     "x":  575,
+                                     "y":  620,
+                                     "r":  86,
+                                     "travel":  42
+                                 },
+                     "stick_r":  {
+                                     "shape":  "stick",
+                                     "x":  1025,
+                                     "y":  620,
+                                     "r":  86,
+                                     "travel":  42
+                                 }
+                 }
+}

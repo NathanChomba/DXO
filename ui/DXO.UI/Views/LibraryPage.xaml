@@ -64,16 +64,16 @@
             <Border IsHitTestVisible="False">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                        <GradientStop Color="#E6131318" Offset="0" />
-                        <GradientStop Color="#00131318" Offset="0.6" />
+                        <GradientStop Color="#E6080808" Offset="0" />
+                        <GradientStop Color="#00080808" Offset="0.6" />
                     </LinearGradientBrush>
                 </Border.Background>
             </Border>
             <Border IsHitTestVisible="False">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0.5,1" EndPoint="0.5,0">
-                        <GradientStop Color="#F2131318" Offset="0" />
-                        <GradientStop Color="#00131318" Offset="0.55" />
+                        <GradientStop Color="#F2080808" Offset="0" />
+                        <GradientStop Color="#00080808" Offset="0.55" />
                     </LinearGradientBrush>
                 </Border.Background>
             </Border>
@@ -131,7 +131,7 @@
                     <GridView.ItemTemplate>
                         <DataTemplate>
                             <!-- Box-art shape (2:3), so a game's cover is always shown whole. -->
-                            <Grid Width="{Binding TileWidth}" Height="{Binding TileHeight}" CornerRadius="6" Background="#FF0E0E12">
+                            <Grid Width="{Binding TileWidth}" Height="{Binding TileHeight}" CornerRadius="6" Background="#FF101010">
                                 <TextBlock Text="{Binding Initials}" FontSize="40" FontWeight="SemiBold" Foreground="{StaticResource DxoTextMuted}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <!-- Never cropped: a picture of another shape gets a dark border instead. -->
@@ -164,7 +164,7 @@
 <Border x:Name="DetailBlur" Opacity="0.75" IsHitTestVisible="False">
                     <Border.Background><ImageBrush x:Name="DetailBlurBrush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" /></Border.Background>
                 </Border>
-            <Border Background="#B8131318" IsHitTestVisible="False" />
+            <Border Background="#B8080808" IsHitTestVisible="False" />
 
             <Grid Padding="56,34,56,26" RowSpacing="18">
                 <Grid.RowDefinitions>
@@ -191,7 +191,7 @@
                             <RowDefinition Height="315" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Grid CornerRadius="4" Background="#FF0E0E12">
+                        <Grid CornerRadius="4" Background="#FF101010">
                             <TextBlock x:Name="DetailInitials" FontSize="56" FontWeight="SemiBold" Foreground="{StaticResource DxoTextMuted}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Image x:Name="DetailArt" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -218,7 +218,7 @@
                     </Grid>
 
                     <!-- middle: the wide picture, or the trailer playing -->
-                    <Grid Grid.Column="1" CornerRadius="4" Background="#FF0E0E12">
+                    <Grid Grid.Column="1" CornerRadius="4" Background="#FF101010">
 <Border x:Name="DetailWide">
                     <Border.Background><ImageBrush x:Name="DetailWideBrush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" /></Border.Background>
                 </Border>
@@ -230,7 +230,7 @@
                                 Background="#E6FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 ToolTipService.ToolTip="Play the trailer" Click="Trailer_Click" Visibility="Collapsed"
                                 FocusVisualPrimaryBrush="{StaticResource DxoAccent}" FocusVisualPrimaryThickness="3" FocusVisualSecondaryThickness="0">
-                            <FontIcon Glyph="&#xE768;" FontSize="24" Foreground="#FF131318" Margin="4,0,0,0" />
+                            <FontIcon Glyph="&#xE768;" FontSize="24" Foreground="#FF080808" Margin="4,0,0,0" />
                         </Button>
                     </Grid>
 
@@ -292,13 +292,13 @@
                         <StackPanel Orientation="Horizontal" Spacing="18">
                             <HyperlinkButton Padding="0" Click="Play_Click" Foreground="#FFE4E1E9">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock x:Name="HintSelect" Text="&#x2715;" Foreground="#FF7DA7FF" FontWeight="Bold" />
+                                    <TextBlock x:Name="HintSelect" Text="&#x2715;" Foreground="#FFFFFFFF" FontWeight="Bold" />
                                     <TextBlock Text="Play" FontSize="13" />
                                 </StackPanel>
                             </HyperlinkButton>
                             <HyperlinkButton Padding="0" Click="Back_Click" Foreground="#FFE4E1E9">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock x:Name="HintBack" Text="&#x25CB;" Foreground="#FFFF6B7A" FontWeight="Bold" />
+                                    <TextBlock x:Name="HintBack" Text="&#x25CB;" Foreground="#FFFFFFFF" FontWeight="Bold" />
                                     <TextBlock Text="Back" FontSize="13" />
                                 </StackPanel>
                             </HyperlinkButton>

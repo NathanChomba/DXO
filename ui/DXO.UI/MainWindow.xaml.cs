@@ -129,6 +129,7 @@ public sealed partial class MainWindow : Window
         Device.LowBattery += OnLowBattery;
         Nav.SelectedItem = Nav.MenuItems[0];
         VersionText.Text = $"v{App.Version}";
+        ShowDriverStatus();
         Root.Loaded += OnFirstShown;
 
         // Drive DXO with the controller while its window is in front.
@@ -137,6 +138,19 @@ public sealed partial class MainWindow : Window
     }
 
     private ControllerNavigator? _nav;
+
+    /// Status bar: the two drivers DXO needs. Green only when really installed.
+    public void ShowDriverStatus()
+    {
+        var ok = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DxoSuccess"];
+        var warn = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DxoWarning"];
+        bool vigem = SetupCheck.VigemInstalled, hidhide = SetupCheck.HidHideInstalled;
+        VigemDot.Fill = vigem ? ok : warn;
+        VigemStatus.Text = vigem ? "ViGEmBus ready" : "ViGEmBus missing";
+        HidHideDot.Fill = hidhide ? ok : warn;
+        HidHideStatus.Text = hidhide ? "HidHide ready" : "HidHide missing";
+        EngineStatus.Text = App.Engine is null ? "Engine not running" : "Engine running";
+    }
 
     /// Once the window is on screen: first-run setup, then the update check.
     private async void OnFirstShown(object sender, RoutedEventArgs e)
@@ -222,7 +236,8 @@ public sealed partial class MainWindow : Window
     private void ReloadPage()
     {
         if (ContentFrame.Content is ProfileEditorPage editor) { editor.ReloadInner(); return; }
-        if (ContentFrame.CurrentSourcePageType is Type t && t != typeof(HomePage) && t != typeof(SettingsPage) &&
+        if (ContentFrame.Content is ControllersPage hub) { hub.ReloadInner(); return; }
+        if (ContentFrame.CurrentSourcePageType is Type t && t != typeof(HomePage) && t != typeof(SettingsPage) && t != typeof(ControllersPage) &&
             t != typeof(AboutPage) && t != typeof(GamesPage) && t != typeof(ProfilesPage) &&
             t != typeof(LibraryPage) && t != typeof(ChordsPage))
         {
@@ -537,8 +552,9 @@ public sealed partial class MainWindow : Window
     {
         if (_cardPad is not null) Device.SelectPad(_cardPad.Slot);
         CloseCard();
+        ControllersPage.LastTab = "overview";
         Select("controller");
-        if (ContentFrame.CurrentSourcePageType == typeof(MyControllerPage)) ReloadPage(); // already there: refresh
+        if (ContentFrame.Content is ControllersPage hub) hub.ShowTab("overview"); // already there: show the overview
     }
 
     /// Lets pages jump to another page by nav tag, e.g. Home's quick-action tiles.
@@ -647,7 +663,9 @@ public sealed partial class MainWindow : Window
 
     /// Page (and Profiles tab) on screen, as a key for the focus memory.
     private string FocusKey() =>
-        (ContentFrame.CurrentSourcePageType?.Name ?? "") + (ContentFrame.Content is ProfileEditorPage ? ":" + ProfileEditorPage.LastTab : "");
+        (ContentFrame.CurrentSourcePageType?.Name ?? "") +
+        (ContentFrame.Content is ProfileEditorPage ? ":" + ProfileEditorPage.LastTab :
+         ContentFrame.Content is ControllersPage ? ":" + ControllersPage.LastTab : "");
 
     /// Every control in the page that focus can land on, in visual-tree order.
     private static void CollectFocusable(DependencyObject root, List<Control> into)
@@ -754,6 +772,7 @@ public sealed partial class MainWindow : Window
     public void NavCycle(int step)
     {
         if (ContentFrame.Content is ProfileEditorPage editor) { editor.CycleTab(step); return; }
+        if (ContentFrame.Content is ControllersPage hub) { hub.CycleTab(step); return; }
         var items = Nav.MenuItems.OfType<NavigationViewItem>().ToList();
         if (items.Count == 0) return;
         int i = Nav.SelectedItem is NavigationViewItem cur ? items.IndexOf(cur) : -1;
@@ -788,6 +807,13 @@ public sealed partial class MainWindow : Window
     {
         ["mappings"] = "buttons", ["mouse"] = "mouse", ["motion"] = "motion",
         ["haptics"] = "rumble", ["triggers"] = "triggers", ["lighting"] = "lighting",
+        ["community"] = "community",
+    };
+
+    /// Old page tags that are now tabs of the Controllers page.
+    private static readonly Dictionary<string, string> ControllerTabs = new()
+    {
+        ["virtual"] = "virtual", ["diagnostics"] = "monitor", ["monitor"] = "monitor",
     };
 
     private void Select(string tag)
@@ -797,6 +823,20 @@ public sealed partial class MainWindow : Window
             ProfileEditorPage.LastTab = tab;
             if (ContentFrame.Content is ProfileEditorPage editor) { editor.ShowTab(tab); return; }
             tag = "profiles";
+        }
+        if (ControllerTabs.TryGetValue(tag, out var ctab))
+        {
+            ControllersPage.LastTab = ctab;
+            if (ContentFrame.Content is ControllersPage hub) { hub.ShowTab(ctab); return; }
+            tag = "controller";
+        }
+        if (tag == "settings") { OpenSettings(); return; }
+        if (tag == "about")
+        {
+            // About lives under Settings now.
+            if (Nav.SelectedItem != Nav.SettingsItem) Nav.SelectedItem = Nav.SettingsItem;
+            NavigateFrame(typeof(AboutPage));
+            return;
         }
         foreach (var item in Nav.MenuItems)
             if (item is NavigationViewItem n && (string)n.Tag == tag) { Nav.SelectedItem = n; return; }
@@ -809,14 +849,10 @@ public sealed partial class MainWindow : Window
         switch (args.SelectedItemContainer?.Tag as string)
         {
             case "home": Go(typeof(HomePage)); break;
-            case "controller": Go(typeof(MyControllerPage)); break;
+            case "controller": Go(typeof(ControllersPage)); break;
             case "profiles": Go(typeof(ProfileEditorPage)); break;
-            case "virtual": Go(typeof(VirtualDevicePage)); break;
-            case "diagnostics": Go(typeof(DiagnosticsPage)); break;
             case "games": Go(typeof(LibraryPage)); break;
             case "chords": Go(typeof(ChordsPage)); break;
-            case "community": Go(typeof(CommunityPage)); break;
-            case "about": Go(typeof(AboutPage)); break;
         }
     }
 
@@ -833,6 +869,7 @@ public sealed partial class MainWindow : Window
     {
         RememberFocus();
         ContentFrame.Navigate(page, parameter, new SuppressNavigationTransitionInfo());
+        CycleHint.Text = page == typeof(ProfileEditorPage) || page == typeof(ControllersPage) ? "Switch tab" : "Switch page";
         if (ContentFrame.Content is FrameworkElement shown) RestoreFocusWhenLoaded(shown);
         double k = App.Settings.TransitionAnimationScale;
         if (k <= 0 || ContentFrame.Content is not UIElement el) return;

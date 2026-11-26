@@ -18,7 +18,7 @@ public sealed class TriggerArc : UserControl
     private const double FromDeg = 62, ToDeg = 298;   // bottom -> around the outside -> top
 
     private static readonly Brush Off = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0xE4, 0xE1, 0xE9));
-    private static readonly Brush On = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xB2, 0x8C, 0xFF));
+    private static readonly Brush On = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
     private static readonly Brush Major = new SolidColorBrush(ColorHelper.FromArgb(0x80, 0xE4, 0xE1, 0xE9));
 
     private readonly List<Line> _ticks = new();

@@ -267,4 +267,6 @@ public sealed partial class SettingsPage : Page
         Directory.CreateDirectory(dir);
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
     }
+
+    private void About_Click(object sender, RoutedEventArgs e) => MainWindow.NavigateTo("about");
 }

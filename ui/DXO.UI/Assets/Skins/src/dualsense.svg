@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1100" fill="none" stroke="#EEEEF2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="ds5-half">
+      <!-- L2 trigger and L1 bumper seen from the top -->
+      <path d="M262 112C278 64 344 40 420 42C452 44 470 60 474 94" stroke-width="4.5"/>
+      <path d="M252 120C304 96 384 84 470 86" stroke-width="2.5"/>
+      <!-- seam where the shell meets the dark core -->
+      <path d="M470 112L500 262C510 330 470 380 420 420C360 470 310 560 284 680C262 790 244 920 228 1046" stroke-width="2.5"/>
+      <!-- light strip beside the touchpad -->
+      <path d="M470 112L514 334C526 384 566 410 614 410" stroke-width="2.5"/>
+      <!-- create button -->
+      <rect x="432" y="128" width="30" height="62" rx="15" stroke-width="4" transform="rotate(-12 447 159)"/>
+      <path d="M440 210h14M440 220h14M440 230h14" stroke-width="2.5" transform="rotate(-12 447 220)"/>
+      <!-- left stick -->
+      <circle cx="556" cy="540" r="122" stroke-width="2.5"/>
+      <circle cx="556" cy="540" r="96" stroke-width="4.5"/>
+      <circle cx="556" cy="540" r="80" stroke-width="2.5"/>
+      <circle cx="556" cy="540" r="54" stroke-width="2.5"/>
+      <!-- grip contour line -->
+      <path d="M92 520C70 640 58 760 66 880" stroke-width="2.5"/>
+    </g>
+    <g id="ds5-dpad-arm"><path d="M296 232H348Q356 232 356 240V284L326 310Q322 313 318 310L288 284V240Q288 232 296 232Z" stroke-width="4.5"/><path d="M322 252L313 267H331Z" stroke-width="2.5"/></g>
+  </defs>
+
+  <!-- d-pad -->
+  <use xlink:href="#ds5-dpad-arm"/>
+  <use xlink:href="#ds5-dpad-arm" transform="rotate(90 322 330)"/>
+  <use xlink:href="#ds5-dpad-arm" transform="rotate(180 322 330)"/>
+  <use xlink:href="#ds5-dpad-arm" transform="rotate(270 322 330)"/>
+
+  <!-- body -->
+  <path d="M800 92H470C380 92 300 98 245 118C190 138 165 175 145 230C95 360 50 560 36 760C26 900 50 1000 105 1040C150 1072 215 1065 245 1020C280 960 310 860 360 780C410 705 470 690 560 690H1040C1130 690 1190 705 1240 780C1290 860 1320 960 1355 1020C1385 1065 1450 1072 1495 1040C1550 1000 1574 900 1564 760C1550 560 1505 360 1455 230C1435 175 1410 138 1355 118C1300 98 1220 92 1130 92Z" stroke-width="6"/>
+
+  <use xlink:href="#ds5-half"/>
+  <use xlink:href="#ds5-half" transform="translate(1600 0) scale(-1 1)"/>
+
+  <!-- touchpad -->
+  <path d="M505 96H1095C1110 96 1118 108 1114 122L1070 330C1060 368 1030 388 990 388H610C570 388 540 368 530 330L486 122C482 108 490 96 505 96Z" stroke-width="4.5"/>
+
+  <!-- face buttons with their shapes -->
+  <circle cx="1278" cy="222" r="50" stroke-width="4.5"/><path d="M1278 200L1300 238H1256Z" stroke-width="3"/>
+  <circle cx="1170" cy="330" r="50" stroke-width="4.5"/><rect x="1152" y="312" width="36" height="36" rx="2" stroke-width="3"/>
+  <circle cx="1386" cy="330" r="50" stroke-width="4.5"/><circle cx="1386" cy="330" r="21" stroke-width="3"/>
+  <circle cx="1278" cy="438" r="50" stroke-width="4.5"/><path d="M1260 420L1296 456M1296 420L1260 456" stroke-width="3"/>
+
+  <!-- speaker grille -->
+  <path d="M728 448H872M737 466H863M746 484H854" stroke-width="6" stroke-dasharray="0 18"/>
+
+  <!-- centre mark, mute -->
+  <rect x="742" y="572" width="116" height="42" rx="21" stroke-width="4.5"/>
+  <text x="800" y="604" fill="#EEEEF2" stroke="none" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="28" letter-spacing="5" text-anchor="middle">DXO</text>
+  <rect x="770" y="640" width="60" height="18" rx="9" stroke-width="3"/>
+</svg>

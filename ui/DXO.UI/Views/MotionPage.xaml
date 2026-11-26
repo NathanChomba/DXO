@@ -85,7 +85,7 @@
                                     <Ellipse Canvas.Left="35" Canvas.Top="35" Width="40" Height="40" Stroke="{StaticResource DxoStroke}" StrokeThickness="1" />
                                     <Rectangle Canvas.Left="54" Canvas.Top="0" Width="1" Height="110" Fill="{StaticResource DxoStroke}" />
                                     <Rectangle Canvas.Left="0" Canvas.Top="54" Width="110" Height="1" Fill="{StaticResource DxoStroke}" />
-                                    <Ellipse x:Name="TiltDot" Width="14" Height="14" Canvas.Left="48" Canvas.Top="48" Fill="#36D6FF" />
+                                    <Ellipse x:Name="TiltDot" Width="14" Height="14" Canvas.Left="48" Canvas.Top="48" Fill="{StaticResource DxoWhite}" />
                                 </Canvas>
                             </StackPanel>
                         </Grid>

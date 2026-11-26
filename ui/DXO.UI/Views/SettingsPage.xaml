@@ -147,6 +147,12 @@
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE72C;" /></controls:SettingsCard.HeaderIcon>
                 <Button x:Name="CheckButton" Content="Check for updates" Click="CheckUpdates_Click" />
             </controls:SettingsCard>
+
+            <TextBlock Text="About" Style="{StaticResource DxoSectionTitle}" />
+            <controls:SettingsCard Header="About DXO" Description="Version, licences and the drivers DXO builds on."
+                                   IsClickEnabled="True" Click="About_Click">
+                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE946;" /></controls:SettingsCard.HeaderIcon>
+            </controls:SettingsCard>
         </StackPanel>
     </ScrollViewer>
 </Page>

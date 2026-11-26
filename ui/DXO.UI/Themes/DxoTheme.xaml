@@ -1,32 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DXO visual tokens, following the Stitch "WinUI Fluent HID Driver" design system:
-     neutral near-black surfaces, violet primary, cyan secondary, pink tertiary.
-     Change DxoAccentColor to re-skin the app. -->
+<!-- DXO visual tokens (milestone 11 look and feel):
+     Obsidian #080808 window, Graphite #151515 cards, Surface #252525 raised, White.
+     White marks active navigation and primary actions, grey is secondary
+     information, green and amber are kept for real system statuses only.
+     Older token names (Accent, Secondary...) are kept so every page picks
+     up the new look without edits; they now resolve to white and greys. -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ===== Colours ===== -->
-    <Color x:Key="DxoAccentColor">#A078FF</Color>          <!-- primary-container -->
-    <Color x:Key="DxoAccentLightColor">#D0BCFF</Color>     <!-- primary -->
-    <Color x:Key="DxoAccentSoftColor">#33A078FF</Color>
-    <Color x:Key="DxoSecondaryColor">#4CD7F6</Color>       <!-- cyan: live values, links -->
-    <Color x:Key="DxoTertiaryColor">#FFB0CD</Color>        <!-- pink: highlights -->
-    <Color x:Key="DxoWindowTopColor">#17161D</Color>
-    <Color x:Key="DxoWindowBottomColor">#131318</Color>
-    <Color x:Key="DxoNavColor">#131318</Color>
-    <Color x:Key="DxoSurfaceColor">#1F1F24</Color>         <!-- surface-container -->
-    <Color x:Key="DxoSurfaceRaisedColor">#2A292F</Color>   <!-- surface-container-high -->
-    <Color x:Key="DxoSurfaceLowColor">#1B1B20</Color>      <!-- surface-container-low -->
-    <Color x:Key="DxoStrokeColor">#26FFFFFF</Color>
-    <Color x:Key="DxoTextColor">#E4E1E9</Color>
-    <Color x:Key="DxoTextSecondaryColor">#CBC3D7</Color>   <!-- on-surface-variant -->
-    <Color x:Key="DxoTextMutedColor">#958EA0</Color>       <!-- outline -->
-    <Color x:Key="DxoSuccessColor">#3DDC84</Color>
-    <Color x:Key="DxoWarningColor">#F2B544</Color>
-    <Color x:Key="DxoDangerColor">#FF5A6E</Color>
+    <!-- ===== Palette ===== -->
+    <Color x:Key="DxoObsidianColor">#080808</Color>
+    <Color x:Key="DxoGraphiteColor">#151515</Color>
+    <Color x:Key="DxoSurfaceTokenColor">#252525</Color>
+    <Color x:Key="DxoWhiteColor">#FFFFFF</Color>
+
+    <!-- ===== Roles ===== -->
+    <Color x:Key="DxoAccentColor">#FFFFFF</Color>          <!-- active nav, primary actions -->
+    <Color x:Key="DxoAccentLightColor">#FFFFFF</Color>
+    <Color x:Key="DxoAccentSoftColor">#1FFFFFFF</Color>    <!-- selected chip background -->
+    <Color x:Key="DxoSecondaryColor">#FFFFFF</Color>       <!-- live values: white, set in mono -->
+    <Color x:Key="DxoTertiaryColor">#B3B3B3</Color>
+    <Color x:Key="DxoWindowTopColor">#080808</Color>
+    <Color x:Key="DxoWindowBottomColor">#080808</Color>
+    <Color x:Key="DxoNavColor">#080808</Color>
+    <Color x:Key="DxoSurfaceColor">#151515</Color>         <!-- cards -->
+    <Color x:Key="DxoSurfaceRaisedColor">#252525</Color>   <!-- rows inside cards, hover -->
+    <Color x:Key="DxoSurfaceLowColor">#101010</Color>      <!-- wells, pills -->
+    <Color x:Key="DxoStrokeColor">#14FFFFFF</Color>        <!-- minimal borders -->
+    <Color x:Key="DxoTextColor">#E8E8E8</Color>
+    <Color x:Key="DxoTextSecondaryColor">#B3B3B3</Color>
+    <Color x:Key="DxoTextMutedColor">#8A8A8A</Color>
+    <Color x:Key="DxoSuccessColor">#3DDC84</Color>         <!-- status only -->
+    <Color x:Key="DxoWarningColor">#F2B544</Color>         <!-- status only -->
+    <Color x:Key="DxoDangerColor">#FF5A6E</Color>          <!-- errors only -->
 
     <!-- ===== Brushes ===== -->
+    <SolidColorBrush x:Key="DxoObsidian" Color="{StaticResource DxoObsidianColor}" />
+    <SolidColorBrush x:Key="DxoGraphite" Color="{StaticResource DxoGraphiteColor}" />
+    <SolidColorBrush x:Key="DxoWhite" Color="{StaticResource DxoWhiteColor}" />
     <SolidColorBrush x:Key="DxoAccent" Color="{StaticResource DxoAccentColor}" />
     <SolidColorBrush x:Key="DxoAccentSoft" Color="{StaticResource DxoAccentSoftColor}" />
     <SolidColorBrush x:Key="DxoAccentLight" Color="{StaticResource DxoAccentLightColor}" />
@@ -38,39 +50,39 @@
     <SolidColorBrush x:Key="DxoSurface" Color="{StaticResource DxoSurfaceColor}" />
     <SolidColorBrush x:Key="DxoSurfaceRaised" Color="{StaticResource DxoSurfaceRaisedColor}" />
     <SolidColorBrush x:Key="DxoStroke" Color="{StaticResource DxoStrokeColor}" />
+    <SolidColorBrush x:Key="DxoText" Color="{StaticResource DxoTextColor}" />
     <SolidColorBrush x:Key="DxoTextSecondary" Color="{StaticResource DxoTextSecondaryColor}" />
     <SolidColorBrush x:Key="DxoSuccess" Color="{StaticResource DxoSuccessColor}" />
     <SolidColorBrush x:Key="DxoWarning" Color="{StaticResource DxoWarningColor}" />
     <SolidColorBrush x:Key="DxoDanger" Color="{StaticResource DxoDangerColor}" />
 
-    <LinearGradientBrush x:Key="DxoWindowBackground" StartPoint="0,0" EndPoint="0.4,1">
-        <GradientStop Color="{StaticResource DxoWindowTopColor}" Offset="0" />
-        <GradientStop Color="{StaticResource DxoWindowBottomColor}" Offset="1" />
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="DxoWindowBackground" Color="{StaticResource DxoObsidianColor}" />
 
-    <!-- DXO's own hero art: abstract accent glow, no photos -->
-    <LinearGradientBrush x:Key="DxoHeroBackground" StartPoint="0,1" EndPoint="1,0">
-        <GradientStop Color="#1B1B20" Offset="0" />
-        <GradientStop Color="#2A1F4A" Offset="0.6" />
-        <GradientStop Color="#5516BE" Offset="1" />
-    </LinearGradientBrush>
+    <!-- Home hero: a soft lift of graphite, no colour -->
+    <RadialGradientBrush x:Key="DxoHeroBackground" Center="0.4,0.45" GradientOrigin="0.4,0.45" RadiusX="0.7" RadiusY="0.9">
+        <GradientStop Color="#222222" Offset="0" />
+        <GradientStop Color="#151515" Offset="1" />
+    </RadialGradientBrush>
 
-    <!-- Point WinUI's own accent at ours so toggles, sliders, radio buttons,
-         the nav selection bar and accent buttons all pick it up. -->
-    <Color x:Key="SystemAccentColor">#A078FF</Color>
-    <Color x:Key="SystemAccentColorLight1">#B898FF</Color>
-    <Color x:Key="SystemAccentColorLight2">#D0BCFF</Color>
-    <Color x:Key="SystemAccentColorLight3">#E9DDFF</Color>
-    <Color x:Key="SystemAccentColorDark1">#8A5CF0</Color>
-    <Color x:Key="SystemAccentColorDark2">#6D3BD7</Color>
-    <Color x:Key="SystemAccentColorDark3">#5516BE</Color>
+    <!-- WinUI's own accent, pointed at white and greys, so toggles, sliders,
+         radio buttons, the nav selection bar and accent buttons follow the
+         rules (dark text on the white fill comes from the dark theme). -->
+    <Color x:Key="SystemAccentColor">#FFFFFF</Color>
+    <Color x:Key="SystemAccentColorLight1">#FFFFFF</Color>
+    <Color x:Key="SystemAccentColorLight2">#FFFFFF</Color>
+    <Color x:Key="SystemAccentColorLight3">#FFFFFF</Color>
+    <Color x:Key="SystemAccentColorDark1">#E6E6E6</Color>
+    <Color x:Key="SystemAccentColorDark2">#CCCCCC</Color>
+    <Color x:Key="SystemAccentColorDark3">#B3B3B3</Color>
 
-    <!-- Cards blend into the plum background instead of default grey -->
+    <!-- Cards sit on graphite with a hairline -->
     <SolidColorBrush x:Key="SettingsCardBackground" Color="{StaticResource DxoSurfaceColor}" />
-    <SolidColorBrush x:Key="SettingsCardBackgroundPointerOver" Color="{StaticResource DxoSurfaceRaisedColor}" />
+    <SolidColorBrush x:Key="SettingsCardBackgroundPointerOver" Color="#1C1C1C" />
     <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="{StaticResource DxoStrokeColor}" />
     <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
     <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="{StaticResource DxoStrokeColor}" />
 
     <!-- ===== Shapes and spacing ===== -->
     <CornerRadius x:Key="DxoCardRadius">12</CornerRadius>
@@ -100,33 +112,43 @@
     </Style>
 
     <Style x:Key="DxoPageTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="26" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource DxoWhite}" />
         <Setter Property="Margin" Value="0,0,0,2" />
     </Style>
 
+    <Style x:Key="DxoPageSubtitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="Foreground" Value="{StaticResource DxoTextMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+
     <Style x:Key="DxoSectionTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource DxoWhite}" />
         <Setter Property="Margin" Value="0,16,0,6" />
     </Style>
 
     <Style x:Key="DxoCaption" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Foreground" Value="{StaticResource DxoTextSecondary}" />
+        <Setter Property="Foreground" Value="{StaticResource DxoTextMuted}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="DxoValue" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource DxoWhite}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <!-- Telemetry numbers: monospace, like the Stitch "telemetry-value" type -->
+    <!-- Technical numbers: compact monospace -->
     <Style x:Key="DxoMono" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
@@ -137,5 +159,17 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Padding" Value="12,4" />
+    </Style>
+
+    <!-- Button glyph in the hint bar (Cross, Circle, L1...) -->
+    <Style x:Key="DxoKey" TargetType="Border">
+        <Setter Property="MinWidth" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Background" Value="{StaticResource DxoSurfaceRaised}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DxoStroke}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 </ResourceDictionary>

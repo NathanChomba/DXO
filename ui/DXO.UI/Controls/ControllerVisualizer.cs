@@ -15,8 +15,8 @@ namespace DXO.UI.Controls;
 
 /// Draws a controller skin (line-art image + JSON hit-zones from the Skins folder)
 /// and lights up whatever is pressed. Skins live next to the exe in Skins\:
-///   ds4.png + ds4.json   -> image plus hit-zones
-///   xbox-one.png alone    -> image only, nothing lights up yet
+///   ds4.png + ds4.json   -> image plus hit-zones (every built-in skin has both)
+/// Drawings are 1600 x 1100; their vector sources are in Assets\Skins\src.
 /// Hit-zone coordinates are in the image's own pixels; the whole thing scales
 /// to fit via a Viewbox.
 public sealed class ControllerVisualizer : UserControl
@@ -28,9 +28,9 @@ public sealed class ControllerVisualizer : UserControl
     private readonly Dictionary<string, (Ellipse dot, double cx, double cy, double travel)> _sticks = new();
     private string? _loadedKey;
 
-    private static readonly Brush PressFill = new SolidColorBrush(ColorHelper.FromArgb(0x99, 0x8B, 0x5C, 0xF6));
-    private static readonly Brush PressStroke = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xB2, 0x8C, 0xFF));
-    private static readonly Brush StickDot = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0x4C, 0xD7, 0xF6));
+    private static readonly Brush PressFill = new SolidColorBrush(ColorHelper.FromArgb(0x8C, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush PressStroke = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush StickDot = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
 
     /// Hit-zone name -> engine button bit (state.rs `Buttons`).
     private static readonly Dictionary<string, DxoButtons> ZoneBits = new()
@@ -82,8 +82,9 @@ public sealed class ControllerVisualizer : UserControl
     public static string SkinFor(byte kind) => kind switch
     {
         1 => "ds4",
-        2 or 3 => "dualsense",
-        4 => "xbox-series", // generic pad: closest common shape
+        2 => "dualsense",
+        3 => "dualsense-edge",
+        4 => "generic",
         5 => "switch-pro",
         _ => "ds4",
     };
@@ -101,7 +102,7 @@ public sealed class ControllerVisualizer : UserControl
         string json = IOPath.Combine(dir, key + ".json");
         string png = IOPath.Combine(dir, key + ".png");
 
-        double w = 1600, h = 1000;
+        double w = 1600, h = 1100;
         string image = png;
         JsonElement controls = default;
         bool hasControls = false;

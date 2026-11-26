@@ -29,12 +29,12 @@ public sealed class RadialOverlay : OverlayWindow
     public RadialOverlay()
     {
         Title = "DXO quick menu";
-        _itemBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x2A, 0x29, 0x2F));
-        _highlightBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xA0, 0x78, 0xFF));
-        _flashBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xD0, 0xBC, 0xFF));
-        _textBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE4, 0xE1, 0xE9));
-        _darkTextBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x13, 0x13, 0x18));
-        var muted = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x95, 0x8E, 0xA0));
+        _itemBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x25, 0x25, 0x25));
+        _highlightBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
+        _flashBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE6, 0xE6, 0xE6));
+        _textBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE8, 0xE8, 0xE8));
+        _darkTextBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x08, 0x08, 0x08));
+        var muted = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x8A, 0x8A, 0x8A));
 
         // What the stick is pointing at, in the middle of the ring.
         _centre = new TextBlock
@@ -62,7 +62,7 @@ public sealed class RadialOverlay : OverlayWindow
         Canvas.SetTop(hint, Design / 2 + 34);
         _canvas.Children.Add(hint);
 
-        var root = new Grid { Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x13, 0x13, 0x18)) };
+        var root = new Grid { Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x08, 0x08, 0x08)) };
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = _canvas });
         Content = root;
     }

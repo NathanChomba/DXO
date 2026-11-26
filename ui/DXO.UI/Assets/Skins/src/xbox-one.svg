@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1100" fill="none" stroke="#EEEEF2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="xo-half">
+      <path d="M318 148C360 96 450 74 540 84C566 88 582 102 586 124" stroke-width="4.5"/>
+      <path d="M222 232C290 164 400 128 548 128C574 128 592 138 600 152" stroke-width="4.5"/>
+      <path d="M236 220C300 166 400 140 540 140" stroke-width="2.5"/>
+      <path d="M150 470C116 590 96 720 92 840" stroke-width="2.5"/>
+      <path d="M520 790C440 812 380 870 330 940" stroke-width="2.5"/>
+      <circle cx="680" cy="352" r="24" stroke-width="4"/>
+    </g>
+  </defs>
+
+  <path d="M800 175C700 175 640 160 580 140C520 120 440 118 360 135C290 150 240 185 210 240C160 330 100 520 70 700C50 830 55 950 110 1010C160 1060 230 1050 270 1000C320 935 380 860 440 820C490 788 540 780 600 780H1000C1060 780 1110 788 1160 820C1220 860 1280 935 1330 1000C1370 1050 1440 1060 1490 1010C1545 950 1550 830 1530 700C1500 520 1440 330 1390 240C1360 185 1310 150 1240 135C1160 118 1080 120 1020 140C960 160 900 175 800 175Z" stroke-width="6"/>
+  <use xlink:href="#xo-half"/>
+  <use xlink:href="#xo-half" transform="translate(1600 0) scale(-1 1)"/>
+
+  <!-- glossy top plate holding the centre button -->
+  <path d="M600 150C660 172 720 182 800 182C880 182 940 172 1000 150L964 262C952 292 926 306 894 306H706C674 306 648 292 636 262Z" stroke-width="4"/>
+  <circle cx="800" cy="238" r="46" stroke-width="4.5"/>
+  <text x="800" y="247" fill="#EEEEF2" stroke="none" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="22" letter-spacing="3" text-anchor="middle">DXO</text>
+  <rect x="669" y="343" width="14" height="10" rx="2" stroke-width="2.5"/><rect x="677" y="351" width="14" height="10" rx="2" stroke-width="2.5"/>
+  <path d="M908 345h22M908 352h22M908 359h22" stroke-width="2.5"/>
+
+  <circle cx="430" cy="352" r="118" stroke-width="2.5"/>
+  <circle cx="430" cy="352" r="90" stroke-width="4.5"/>
+  <circle cx="430" cy="352" r="74" stroke-width="2.5"/>
+  <circle cx="430" cy="352" r="50" stroke-width="2.5"/>
+
+  <!-- plus d-pad -->
+  <circle cx="600" cy="610" r="104" stroke-width="2.5"/>
+  <path d="M572 526H628Q634 526 634 532V582H684Q690 582 690 588V632Q690 638 684 638H634V688Q634 694 628 694H572Q566 694 566 688V638H516Q510 638 510 632V588Q510 582 516 582H566V532Q566 526 572 526Z" stroke-width="4.5"/>
+  <path d="M600 542L592 556H608ZM600 678L592 664H608ZM526 610L540 602V618ZM674 610L660 602V618Z" stroke-width="2.5"/>
+
+  <circle cx="1010" cy="610" r="118" stroke-width="2.5"/>
+  <circle cx="1010" cy="610" r="90" stroke-width="4.5"/>
+  <circle cx="1010" cy="610" r="74" stroke-width="2.5"/>
+  <circle cx="1010" cy="610" r="50" stroke-width="2.5"/>
+
+  <g font-family="Inter, Segoe UI, sans-serif" font-weight="600" font-size="38" text-anchor="middle" fill="#EEEEF2" stroke="none">
+    <text x="1190" y="268">Y</text><text x="1092" y="366">X</text><text x="1288" y="366">B</text><text x="1190" y="464">A</text>
+  </g>
+  <circle cx="1190" cy="254" r="46" stroke-width="4.5"/>
+  <circle cx="1092" cy="352" r="46" stroke-width="4.5"/>
+  <circle cx="1288" cy="352" r="46" stroke-width="4.5"/>
+  <circle cx="1190" cy="450" r="46" stroke-width="4.5"/>
+</svg>

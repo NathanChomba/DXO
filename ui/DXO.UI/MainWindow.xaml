@@ -9,145 +9,181 @@
     <Grid x:Name="Root" Background="{StaticResource DxoWindowBackground}" KeyDown="Root_KeyDown"
           XYFocusKeyboardNavigation="Enabled">
         <Grid.RowDefinitions>
-            <RowDefinition Height="40" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="32" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- ===== Custom title bar ===== -->
-        <Grid x:Name="AppTitleBar" Padding="14,0,140,0">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <!-- DXO wordmark (Assets\dxo-logo.png, white line art) -->
-                <Image x:Name="TitleLogo" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
-                <TextBlock x:Name="VersionText" Text="v0.2" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" />
-            </StackPanel>
+        <!-- ===== Custom title bar: drag area only; the logo lives in the menu ===== -->
+        <Grid x:Name="AppTitleBar" Padding="14,0,140,0" />
 
-        </Grid>
-
-        <!-- ===== Controller bar: one pill per connected controller =====
-             Slides away on the Profiles page, which shows its own strip. -->
-        <Grid x:Name="TopBar" Grid.Row="1" Padding="14,2,14,10" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <!-- Scrolls sideways when the pills don't fit (mouse wheel works too) -->
-            <ScrollViewer x:Name="PadScroll" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled"
-                          PointerWheelChanged="PadScroll_PointerWheelChanged" Padding="0,0,0,4">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <ItemsControl x:Name="PadBar" ItemsSource="{x:Bind Device.Pads, Mode=OneWay}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:PadViewModel">
-                            <Button Click="Pill_Click" Padding="12,0" Height="32" CornerRadius="16"
-                                    Background="{StaticResource DxoSurfaceLow}" BorderThickness="1"
-                                    BorderBrush="{StaticResource DxoStroke}"
-                                    ToolTipService.ToolTip="{x:Bind PlayerText, Mode=OneWay}"
-                                    AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">
-                                <StackPanel Orientation="Horizontal" Spacing="9">
-                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                                             Fill="{x:Bind LightBrush, Mode=OneWay}" />
-                                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
-                                    <TextBlock Text="|" Foreground="{StaticResource DxoStroke}" VerticalAlignment="Center" />
-                                    <FontIcon Glyph="{x:Bind TransportGlyph, Mode=OneWay}" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" />
-                                    <TextBlock Text="{x:Bind RateText, Mode=OneWay}" Style="{StaticResource DxoMono}" FontSize="12"
-                                               Foreground="{StaticResource DxoSecondary}" VerticalAlignment="Center" />
-                                    <Grid Width="22" Height="12" VerticalAlignment="Center">
-                                        <Border Width="19" HorizontalAlignment="Left" BorderThickness="1.5" CornerRadius="2.5"
-                                                BorderBrush="{StaticResource DxoTextMuted}" />
-                                        <Rectangle Width="{x:Bind BatteryFill, Mode=OneWay}" Height="6" RadiusX="1" RadiusY="1"
-                                                   Margin="3,0,0,0" HorizontalAlignment="Left" Fill="{StaticResource DxoSuccess}" />
-                                        <Rectangle Width="2" Height="4" HorizontalAlignment="Right" Fill="{StaticResource DxoTextMuted}" />
-                                    </Grid>
-                                    <TextBlock Text="{x:Bind BatteryText, Mode=OneWay}" Style="{StaticResource DxoMono}" FontSize="12" VerticalAlignment="Center" />
-                                    <StackPanel Orientation="Horizontal" Spacing="4" Visibility="{x:Bind HiddenVisibility, Mode=OneWay}">
-                                        <FontIcon Glyph="&#xEA18;" FontSize="12" Foreground="{StaticResource DxoAccentLight}" />
-                                        <TextBlock Text="HIDDEN" Style="{StaticResource DxoMono}" FontSize="10"
-                                                   Foreground="{StaticResource DxoAccentLight}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <Border Padding="8,2" CornerRadius="10" Background="{StaticResource DxoAccentSoft}" VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind Profile, Mode=OneWay}" FontSize="12" Foreground="{StaticResource DxoAccentLight}" />
-                                    </Border>
-                                </StackPanel>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Button Click="Pair_Click" Padding="12,0" Height="32" CornerRadius="16" Background="Transparent"
-                        BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
-                        ToolTipService.ToolTip="Open Windows Bluetooth settings to pair a controller">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE710;" FontSize="12" Foreground="{StaticResource DxoTextMuted}" />
-                        <TextBlock Text="Pair a controller" FontSize="12" Foreground="{StaticResource DxoTextMuted}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-            </ScrollViewer>
-            <InfoBar Grid.Column="1" VerticalAlignment="Center" Padding="0" MinHeight="32"
-                     IsClosable="False" Severity="Warning"
-                     IsOpen="{x:Bind Device.HasStatus, Mode=OneWay}"
-                     Message="{x:Bind Device.Status, Mode=OneWay}" />
-        </Grid>
-
-        <!-- ===== Nav + content ===== -->
-        <NavigationView x:Name="Nav" Grid.Row="2"
-                        PaneDisplayMode="LeftCompact"
+        <!-- ===== Menu + content =====
+             Six places: Home, Play, Controllers, Profiles, Shortcuts, Settings.
+             The menu stays open (no hamburger) so every label is readable from the couch. -->
+        <NavigationView x:Name="Nav" Grid.Row="1"
+                        PaneDisplayMode="Left"
                         OpenPaneLength="220"
-                        CompactModeThresholdWidth="0"
-                        ExpandedModeThresholdWidth="1000"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="True"
                         IsPaneToggleButtonVisible="False"
+                        IsPaneOpen="True"
                         SelectionChanged="Nav_SelectionChanged">
+            <NavigationView.PaneHeader>
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="14,4,0,18">
+                    <FontIcon Glyph="&#xE7FC;" FontSize="30" Foreground="{StaticResource DxoWhite}" VerticalAlignment="Center" />
+                    <StackPanel VerticalAlignment="Center">
+                        <!-- DXO wordmark (Assets\dxo-logo.png, white line art); text fallback below it -->
+                        <Image x:Name="TitleLogo" Height="16" Stretch="Uniform" HorizontalAlignment="Left" />
+                        <TextBlock x:Name="VersionText" Text="v0.4" Style="{StaticResource DxoCaption}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </NavigationView.PaneHeader>
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Home" Tag="home">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="My Controller" Tag="controller">
+                <NavigationViewItem Content="Play" Tag="games">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Controllers" Tag="controller">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Profiles" Tag="profiles">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE77B;" /></NavigationViewItem.Icon>
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Community" Tag="community">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE716;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-
-                <NavigationViewItemSeparator />
-                <NavigationViewItemHeader Content="Configure" />
-                <NavigationViewItem Content="Virtual Device" Tag="virtual">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-
-                <NavigationViewItemSeparator />
-                <NavigationViewItem Content="Games" Tag="games">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="Chords" Tag="chords">
+                <NavigationViewItem Content="Shortcuts" Tag="chords">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xEDA7;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
-            <NavigationView.FooterMenuItems>
-                <NavigationViewItem Content="Diagnostics" Tag="diagnostics">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="About" Tag="about">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-            </NavigationView.FooterMenuItems>
 
-            <Frame x:Name="ContentFrame" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- ===== Controller bar: one pill per connected controller =====
+                     Slides away on the Profiles page, which shows its own strip. -->
+                <Grid x:Name="TopBar" Padding="24,10,24,10" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Scrolls sideways when the pills don't fit (mouse wheel works too) -->
+                    <ScrollViewer x:Name="PadScroll" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled"
+                                  PointerWheelChanged="PadScroll_PointerWheelChanged" Padding="0,0,0,4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ItemsControl x:Name="PadBar" ItemsSource="{x:Bind Device.Pads, Mode=OneWay}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PadViewModel">
+                                    <Button Click="Pill_Click" Padding="12,0" Height="34" CornerRadius="17"
+                                            Background="{StaticResource DxoSurface}" BorderThickness="1"
+                                            BorderBrush="{x:Bind SelectionBrush, Mode=OneWay}"
+                                            ToolTipService.ToolTip="{x:Bind PlayerText, Mode=OneWay}"
+                                            AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">
+                                        <StackPanel Orientation="Horizontal" Spacing="9">
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                     Fill="{x:Bind LightBrush, Mode=OneWay}" />
+                                            <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
+                                            <TextBlock Text="|" Foreground="{StaticResource DxoStroke}" VerticalAlignment="Center" />
+                                            <FontIcon Glyph="{x:Bind TransportGlyph, Mode=OneWay}" FontSize="12" Foreground="{StaticResource DxoTextMuted}" />
+                                            <TextBlock Text="{x:Bind RateText, Mode=OneWay}" Style="{StaticResource DxoMono}" FontSize="12"
+                                                       Foreground="{StaticResource DxoWhite}" VerticalAlignment="Center" />
+                                            <Grid Width="22" Height="12" VerticalAlignment="Center">
+                                                <Border Width="19" HorizontalAlignment="Left" BorderThickness="1.5" CornerRadius="2.5"
+                                                        BorderBrush="{StaticResource DxoTextMuted}" />
+                                                <Rectangle Width="{x:Bind BatteryFill, Mode=OneWay}" Height="6" RadiusX="1" RadiusY="1"
+                                                           Margin="3,0,0,0" HorizontalAlignment="Left" Fill="{StaticResource DxoSuccess}" />
+                                                <Rectangle Width="2" Height="4" HorizontalAlignment="Right" Fill="{StaticResource DxoTextMuted}" />
+                                            </Grid>
+                                            <TextBlock Text="{x:Bind BatteryText, Mode=OneWay}" Style="{StaticResource DxoMono}" FontSize="12" VerticalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" Spacing="4" Visibility="{x:Bind HiddenVisibility, Mode=OneWay}">
+                                                <FontIcon Glyph="&#xEA18;" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" />
+                                                <TextBlock Text="HIDDEN" Style="{StaticResource DxoMono}" FontSize="10"
+                                                           Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <Border Padding="8,2" CornerRadius="10" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Bind Profile, Mode=OneWay}" FontSize="12" Foreground="{StaticResource DxoWhite}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Click="Pair_Click" Padding="12,0" Height="34" CornerRadius="17" Background="Transparent"
+                                BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                                ToolTipService.ToolTip="Open Windows Bluetooth settings to pair a controller">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE710;" FontSize="12" Foreground="{StaticResource DxoTextMuted}" />
+                                <TextBlock Text="Pair a controller" FontSize="12" Foreground="{StaticResource DxoTextMuted}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    </ScrollViewer>
+                    <InfoBar Grid.Column="1" VerticalAlignment="Center" Padding="0" MinHeight="34"
+                             IsClosable="False" Severity="Warning"
+                             IsOpen="{x:Bind Device.HasStatus, Mode=OneWay}"
+                             Message="{x:Bind Device.Status, Mode=OneWay}" />
+                </Grid>
+
+                <Frame x:Name="ContentFrame" Grid.Row="1" />
+
+                <!-- ===== Status bar: engine and drivers on the left, pad buttons on the right ===== -->
+                <Grid x:Name="StatusBar" Grid.Row="2" Height="40" Padding="24,0" ColumnSpacing="20"
+                      Background="#FF0C0C0C" BorderBrush="{StaticResource DxoStroke}" BorderThickness="0,1,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE964;" FontSize="13" Foreground="{StaticResource DxoTextSecondary}" />
+                            <TextBlock x:Name="EngineStatus" Text="Engine running" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Ellipse x:Name="VigemDot" Width="7" Height="7" Fill="{StaticResource DxoSuccess}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="VigemStatus" Text="ViGEmBus ready" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Ellipse x:Name="HidHideDot" Width="7" Height="7" Fill="{StaticResource DxoSuccess}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="HidHideStatus" Text="HidHide ready" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource DxoStroke}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!-- Pad hints: what the controller's buttons do here -->
+                    <StackPanel x:Name="HintBar" Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Border Style="{StaticResource DxoKey}"><TextBlock Text="&#x2715;" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock Text="Select" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Border Style="{StaticResource DxoKey}"><TextBlock Text="&#x25CB;" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock Text="Back" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Border Style="{StaticResource DxoKey}"><TextBlock Text="L1" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <Border Style="{StaticResource DxoKey}"><TextBlock Text="R1" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock x:Name="CycleHint" Text="Switch page" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Border Style="{StaticResource DxoKey}"><TextBlock Text="PS" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock Text="Home" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Grid>
         </NavigationView>
 
         <!-- ===== Controller card: grows out of the pill you click ===== -->
         <!-- Controller navigation: shown while a controller could drive the window
              but nothing is highlighted yet, so the first press never feels dead. -->
-        <Border x:Name="NavCue" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
+        <Border x:Name="NavCue" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,56"
                 Padding="14,8" CornerRadius="16" BorderThickness="1" IsHitTestVisible="False" Visibility="Collapsed"
-                Background="{StaticResource DxoSurfaceLow}" BorderBrush="{StaticResource DxoAccent}">
+                Background="{StaticResource DxoSurfaceLow}" BorderBrush="{StaticResource DxoStroke}">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <FontIcon Glyph="&#xE7FC;" FontSize="14" Foreground="{StaticResource DxoAccent}" />
                 <TextBlock Text="Press the D-pad or left stick to start  ·  Cross selects  ·  Circle goes back"
@@ -155,8 +191,8 @@
             </StackPanel>
         </Border>
 
-        <Grid x:Name="IslandLayer" Grid.RowSpan="3" Visibility="Collapsed">
-            <Border x:Name="IslandScrim" Background="#59080810" Opacity="0" Tapped="Scrim_Tapped" />
+        <Grid x:Name="IslandLayer" Grid.RowSpan="2" Visibility="Collapsed">
+            <Border x:Name="IslandScrim" Background="#99000000" Opacity="0" Tapped="Scrim_Tapped" />
             <Canvas>
                 <!-- Always full size; a rounded clip grows from the pill's shape to reveal it (no stretched text) -->
                 <Border x:Name="Island" Width="440" Height="512" CornerRadius="16" Padding="14,0,14,14"
@@ -194,7 +230,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
                             </Grid.ColumnDefinitions>
-                            <Border Background="#131318" CornerRadius="10" Padding="10,8">
+                            <Border Background="{StaticResource DxoSurfaceLow}" CornerRadius="10" Padding="10,8">
                                 <StackPanel Spacing="3">
                                     <TextBlock Text="LINK" FontSize="10" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
                                     <StackPanel Orientation="Horizontal" Spacing="5">
@@ -203,13 +239,13 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="1" Background="#131318" CornerRadius="10" Padding="10,8">
+                            <Border Grid.Column="1" Background="{StaticResource DxoSurfaceLow}" CornerRadius="10" Padding="10,8">
                                 <StackPanel Spacing="3">
                                     <TextBlock Text="REPORT RATE" FontSize="10" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
                                     <TextBlock x:Name="CardRate" Style="{StaticResource DxoMono}" Foreground="{StaticResource DxoSecondary}" />
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Background="#131318" CornerRadius="10" Padding="10,8">
+                            <Border Grid.Column="2" Background="{StaticResource DxoSurfaceLow}" CornerRadius="10" Padding="10,8">
                                 <StackPanel Spacing="3">
                                     <TextBlock Text="GAMES SEE" FontSize="10" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
                                     <TextBlock x:Name="CardTarget" FontSize="13" TextTrimming="CharacterEllipsis" />
