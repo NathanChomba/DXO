@@ -12,7 +12,10 @@ from PIL import Image, ImageDraw, ImageFont
 src, out = sys.argv[1], sys.argv[2]
 W, H, M = 1600, 1100, 40
 
-g = np.asarray(Image.open(src).convert("L"), dtype=np.float32)
+src_img = Image.open(src).convert("L")
+if len(sys.argv) > 3:  # optional crop "x0,y0,x1,y1" in source pixels
+    src_img = src_img.crop(tuple(int(v) for v in sys.argv[3].split(",")))
+g = np.asarray(src_img, dtype=np.float32)
 bg = np.median(g)
 ink = g > bg + 0.45 * (np.percentile(g, 99.7) - bg)
 
@@ -123,6 +126,28 @@ def rdp(P, eps):
         return rdp(P[: i + 1], eps)[:-1] + rdp(P[i:], eps)
     return [P[0], P[-1]]
 
+def relax(xy, closed, k=6, passes=3):
+    """Take the pixel staircase out of a centreline: average each point with
+    its neighbours along the line (ends of open lines stay put, so lines
+    still meet where they should)."""
+    a = np.array(xy, float)
+    n = len(a)
+    if n < 5:
+        return xy
+    w = np.ones(2 * k + 1) / (2 * k + 1)
+    for _ in range(passes):
+        if closed:
+            core = a[:-1] if np.allclose(a[0], a[-1]) else a
+            pad = np.concatenate([core[-k:], core, core[:k]])
+            sm = np.stack([np.convolve(pad[:, i], w, mode="valid") for i in (0, 1)], 1)
+            a = np.concatenate([sm, sm[:1]]) if len(core) < n else sm
+        else:
+            pad = np.concatenate([np.repeat(a[:1], k, 0), a, np.repeat(a[-1:], k, 0)])
+            sm = np.stack([np.convolve(pad[:, i], w, mode="valid") for i in (0, 1)], 1)
+            sm[0], sm[-1] = a[0], a[-1]
+            a = sm
+    return [tuple(p) for p in a]
+
 def smooth(poly, closed):
     """Catmull-Rom through the simplified points -> cubic Bezier path."""
     p = poly
@@ -145,21 +170,60 @@ for ch in chains:
         continue  # spurs from thinning; short links between junctions are kept
     xy = [(float(c[1]), float(c[0])) for c in ch]
     closed = ch[0] == ch[-1] or math.dist(xy[0], xy[-1]) < 3
-    simp = rdp(xy, 0.9)
+    xy = relax(xy, closed)
+    simp = rdp(xy, 1.4)
     cid = int(lab[ch[len(ch) // 2]])
     comps.setdefault(cid, {"d": [], "len": 0})
     comps[cid]["d"].append(smooth(simp, closed))
     comps[cid]["len"] += len(ch)
+
+def outline_of(cid):
+    """Solid shapes (logos): trace the edge of the filled area instead of its centre."""
+    m = lab == cid
+    er = m.copy()
+    er[1:-1, 1:-1] = m[1:-1, 1:-1] & m[:-2, 1:-1] & m[2:, 1:-1] & m[1:-1, :-2] & m[1:-1, 2:]
+    edge = m & ~er
+    epts = set(zip(*np.nonzero(edge)))
+    seen, loops = set(), []
+    for p0 in sorted(epts):
+        if p0 in seen:
+            continue
+        loop, cur, prev = [p0], p0, None
+        seen.add(p0)
+        while True:
+            nxt = None
+            for d in N8:
+                q = (cur[0] + d[0], cur[1] + d[1])
+                if q in epts and q not in seen:
+                    nxt = q
+                    break
+            if nxt is None:
+                break
+            seen.add(nxt)
+            loop.append(nxt)
+            cur = nxt
+        if len(loop) > 12:
+            loops.append(loop)
+    out = ""
+    for lp in loops:
+        xy = [(float(c[1]), float(c[0])) for c in lp] + [(float(lp[0][1]), float(lp[0][0]))]
+        xy = relax(xy, True, k=2, passes=2)
+        out += smooth(rdp(xy, 0.8), True)
+    return out
 
 result = []
 for cid, c in comps.items():
     ys_, xs_ = np.nonzero(lab == cid)
     area = len(xs_)
     width = area / max(c["len"], 1)
+    bw, bh = xs_.max() - xs_.min() + 1, ys_.max() - ys_.min() + 1
+    if area / (bw * bh) > 0.3 and width > 5 and bw > 14 and bh > 14:
+        c["solid"] = outline_of(cid)
     result.append({
         "n": len(result), "id": cid, "d": "".join(c["d"]), "w": round(max(1.6, min(width, 9)), 1),
         "bbox": [int(xs_.min()), int(ys_.min()), int(xs_.max()), int(ys_.max())],
         "cx": round(float(xs_.mean()), 1), "cy": round(float(ys_.mean()), 1), "len": c["len"],
+        **({"solid": c["solid"]} if c.get("solid") else {}),
     })
 result.sort(key=lambda r: (r["bbox"][1] // 40, r["bbox"][0]))
 for i, r in enumerate(result):

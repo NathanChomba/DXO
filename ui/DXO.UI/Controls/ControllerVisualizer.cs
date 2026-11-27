@@ -176,7 +176,7 @@ public sealed class ControllerVisualizer : UserControl
                 StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
                 IsHitTestVisible = false,
             };
-            if (p.TryGetProperty("fill", out _)) { path.Fill = InkBrush; path.Stroke = null; }
+            if (p.TryGetProperty("fill", out _)) path.Fill = InkBrush; // solid shapes (logos, letters): filled, thin edge
             if (p.TryGetProperty("zone", out _)) { path.Stroke = null; path.StrokeThickness = 0; } // invisible until pressed
             if (p.TryGetProperty("dash", out var dash))
             {
@@ -281,7 +281,12 @@ public sealed class ControllerVisualizer : UserControl
             float analog = name == "trigger_l" ? _l2 : name == "trigger_r" ? _r2 : 0;
             Brush fill = on ? PressFill : analog > 0.02f ? AnalogFill(analog) : name == _selectedZone ? SelectFill : HitFill;
             foreach (var s in zone.Shapes) if (!ReferenceEquals(s.Fill, fill)) s.Fill = fill;
-            foreach (var g in zone.Glyphs) g.Stroke = on ? DarkBrush : InkBrush;
+            foreach (var g in zone.Glyphs)
+            {
+                var ink = on ? DarkBrush : InkBrush;
+                g.Stroke = ink;
+                if (g.Fill != null) g.Fill = ink;
+            }
             foreach (var t in zone.Texts) t.Foreground = on ? DarkBrush : InkBrush;
         }
     }

@@ -1,10 +1,21 @@
-# Controller skins
+# Controller drawing sources
 
-The drawings come from the line art in `lineart/` (supplied for DXO).
+The skins one folder up are built from the line art in `lineart/`.
 
-    python vectorize.py lineart/P5.jpg p5     # trace one image into numbered pieces (+ a labelled preview)
-    python assemble.py ..                     # name the pieces and write ../<skin>.json
+- `vectorize.py <image> <name> [x0,y0,x1,y1]` traces one image into `<name>.comps.json`
+  (one entry per connected piece, smoothed and curve-fitted) and `<name>.labels.png`
+  (every piece numbered, for naming them). Solid shapes such as logos and letters
+  also get their filled outline.
+- `assemble.py <folder>` names the pieces (which button each one is), adds the
+  invisible press zones and printed labels, and writes the skin JSON files.
 
-`assemble.py` says which piece is which button. Pieces the art draws as one line
-(a plus-shaped d-pad, a touchpad joined to the body) get an invisible zone shape so
-they still light up. Needs Python with numpy and Pillow; nothing in this folder ships.
+| Skin | Source |
+|---|---|
+| ds4 | `lineart/ds4.png` → n4 |
+| ds3 | `lineart/ds3.png` → n3 |
+| dualsense | `lineart/dualsense.png` → n5 |
+| xbox-series, xbox-one | `lineart/xbox.png` → nx (Xbox One drops the share button) |
+| generic | `lineart/ds3-pair.png`, right half (`887,0,1774,887`) → ng |
+| switch-pro | `lineart/SW.jpg` → nsw |
+
+Rebuild: run the five `vectorize.py` lines, then `python assemble.py ..` from this folder.
