@@ -79,6 +79,11 @@
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE850;" /></controls:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="BatteryToggle" Toggled="Battery_Toggled" />
             </controls:SettingsCard>
+            <controls:SettingsCard Header="3D controller on Shortcuts"
+                                   Description="Shows the controller in 3D on the Shortcuts page, tilting as you move the real one. It only runs while that page is open. Off shows the flat drawing.">
+                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xF158;" /></controls:SettingsCard.HeaderIcon>
+                <ToggleSwitch x:Name="Controller3DToggle" Toggled="Controller3D_Toggled" />
+            </controls:SettingsCard>
 
             <TextBlock Text="Games page" Style="{StaticResource DxoSectionTitle}" />
             <controls:SettingsCard Header="Tile size" Description="How big the game covers are in the Games row. 100% is the normal size.">

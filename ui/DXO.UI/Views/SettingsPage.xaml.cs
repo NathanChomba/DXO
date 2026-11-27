@@ -24,6 +24,7 @@ public sealed partial class SettingsPage : Page
         NavToggle.IsOn = App.Settings.ControllerNavigation;
         ChordToggle.IsOn = App.Settings.SystemChords;
         BatteryToggle.IsOn = App.Settings.LowBatteryWarning;
+        Controller3DToggle.IsOn = App.Settings.Controller3D;
         KeyboardToggle.IsOn = App.Settings.OnScreenKeyboard;
         OnlineToggle.IsOn = App.Settings.OnlineGameLookups;
         TileSizeSlider.Value = Math.Clamp(Math.Round(App.Settings.GameTileScale * 100), 75, 150);
@@ -183,6 +184,13 @@ public sealed partial class SettingsPage : Page
         if (_loading) return;
         App.Settings.KeyboardScale = e.NewValue / 100.0;
         App.Settings.Save(); // an open keyboard resizes on its next refresh
+    }
+
+    private void Controller3D_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        App.Settings.Controller3D = Controller3DToggle.IsOn;
+        App.Settings.Save();
     }
 
     private void Battery_Toggled(object sender, RoutedEventArgs e)

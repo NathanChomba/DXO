@@ -18,4 +18,8 @@ The skins one folder up are built from the line art in `lineart/`.
 | generic | `lineart/ds3-pair.png`, right half (`887,0,1774,887`) → ng |
 | switch-pro | `lineart/SW.jpg` → nsw |
 
-Rebuild: run the five `vectorize.py` lines, then `python assemble.py ..` from this folder.
+- `silhouette.py <folder>` adds each skin's solid outline (role `silhouette`), which the
+  3D controller on the Shortcuts page extrudes into the body. The flat drawing ignores it.
+
+Rebuild: run the five `vectorize.py` lines, then `python assemble.py ..` and
+`python silhouette.py ..` from this folder.
