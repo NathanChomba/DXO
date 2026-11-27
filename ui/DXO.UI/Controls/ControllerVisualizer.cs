@@ -149,7 +149,6 @@ public sealed class ControllerVisualizer : UserControl
         {
             string id = p.GetProperty("id").GetString() ?? "";
             string role = p.GetProperty("role").GetString() ?? "detail";
-            if (role == "silhouette") continue; // the solid outline for the 3D view, not drawn here
             string zoneName = ZoneOf(id);
             bool live = ZoneBits.ContainsKey(zoneName);
 

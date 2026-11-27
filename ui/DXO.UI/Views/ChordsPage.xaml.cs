@@ -46,7 +46,7 @@ public sealed partial class ChordsPage : Page
     {
         InitializeComponent();
         OffInfo.IsOpen = !App.Settings.SystemChords;
-        Pad.Visualizer.ZoneClicked += key => { if (!_menuMode) PickChord(key, scroll: true); };
+        Pad.ZoneClicked += key => { if (!_menuMode) PickChord(key, scroll: true); };
         LoadChords();
         LoadMenu();
         ShowMode();
@@ -54,9 +54,6 @@ public sealed partial class ChordsPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        // The 3D view only exists while this page is open (Settings can turn it off).
-        Pad.Is3D = App.Settings.Controller3D;
-        RecenterButton.Visibility = Pad.Is3D ? Visibility.Visible : Visibility.Collapsed;
         Pad.LoadSkin(ControllerVisualizer.SkinFor(App.Device.Kind));
         App.Device.StateUpdated += OnState;
     }
@@ -64,13 +61,12 @@ public sealed partial class ChordsPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         App.Device.StateUpdated -= OnState;
-        Pad.Is3D = false; // drops the 3D slab
     }
 
     private void OnState(DxoState s)
     {
         Pad.LoadSkin(ControllerVisualizer.SkinFor(s.Kind)); // no-op unless the pad changed
-        Pad.Update(s);
+        Pad.Update(s.Buttons, s.LX, s.LY, s.RX, s.RY, s.L2, s.R2);
         if (_menuMode) return;
         // PS held + another button: jump to that chord (once per press)
         uint chord = (s.Buttons & (uint)DxoButtons.Home) != 0 ? s.Buttons & ~(uint)DxoButtons.Home : 0;
@@ -99,7 +95,7 @@ public sealed partial class ChordsPage : Page
         {
             ModeCaption.Text = "A ring of actions in the middle of the screen, opened with a chord. Point at an item with a stick to use it.";
             var opener = _chords.FirstOrDefault(c => c.Action.Type == "radial_menu");
-            Pad.Visualizer.SetSelected(opener?.Button);
+            Pad.SetSelected(opener?.Button);
             string which = opener is null ? "" : Buttons.First(b => b.Name == opener.Button).Label;
             MenuChordText.Text = opener is null
                 ? "No chord opens the menu yet. Set one to \"Quick menu\" on the Chords side."
@@ -111,11 +107,9 @@ public sealed partial class ChordsPage : Page
         {
             ModeCaption.Text = "Hold PS and press another button to do something on the PC without leaving your game. The game never sees the button, and a quick PS tap on its own still works. Changes apply straight away, for every controller.";
             PadHint.Text = "Click a button, or hold PS and press it on your controller, to jump to its chord.";
-            Pad.Visualizer.SetSelected(_pickedRow >= 0 ? Buttons[_pickedRow].Name : null);
+            Pad.SetSelected(_pickedRow >= 0 ? Buttons[_pickedRow].Name : null);
         }
     }
-
-    private void Recenter_Click(object sender, RoutedEventArgs e) => Pad.Recenter();
 
     // ================= chords =================
 
@@ -162,7 +156,7 @@ public sealed partial class ChordsPage : Page
         if (_pickedRow >= 0 && _pickedRow < _chordRowEls.Count) _chordRowEls[_pickedRow].Background = ClearBrush;
         _pickedRow = i;
         _chordRowEls[i].Background = PickedBrush;
-        Pad.Visualizer.SetSelected(button);
+        Pad.SetSelected(button);
         if (scroll) _chordRowEls[i].StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0.4, AnimationDesired = true });
     }
 

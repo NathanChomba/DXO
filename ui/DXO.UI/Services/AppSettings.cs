@@ -72,8 +72,6 @@ public sealed class AppSettings
     public string RawgKey { get; set; } = "";
     /// Warn (a Windows notification) when a controller's battery runs low.
     public bool LowBatteryWarning { get; set; } = true;
-    /// Shortcuts page: show the controller in 3D, tilting as you move the real one. Off = the flat drawing.
-    public bool Controller3D { get; set; } = true;
     /// Community profile hub: the https address of its index.json. "" = off;
     /// new installs start on DXO's own hub
     /// (DXO contacts it only while the Community page is open).

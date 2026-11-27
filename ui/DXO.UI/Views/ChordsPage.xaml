@@ -36,21 +36,8 @@
             <!-- The guide: the controller, live. Click a button or press it on the pad. -->
             <Border Style="{StaticResource DxoCard}" VerticalAlignment="Top">
                 <StackPanel Spacing="10">
-                    <dxo:Controller3D x:Name="Pad" Height="340" />
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="PadHint" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                        <Button x:Name="RecenterButton" Grid.Column="1" Click="Recenter_Click"
-                                ToolTipService.ToolTip="Make the way you're holding the controller count as level">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE7AD;" FontSize="13" />
-                                <TextBlock Text="Level" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
+                    <dxo:ControllerVisualizer x:Name="Pad" Height="340" />
+                    <TextBlock x:Name="PadHint" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
