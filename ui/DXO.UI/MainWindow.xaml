@@ -13,44 +13,40 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- ===== Custom title bar: drag area only; the logo lives in the menu ===== -->
-        <Grid x:Name="AppTitleBar" Padding="14,0,140,0" />
+        <!-- ===== Custom title bar: DXO wordmark and version, as in v0.3 ===== -->
+        <Grid x:Name="AppTitleBar" Padding="16,0,140,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <!-- DXO wordmark (Assets\dxo-logo.png, white line art) -->
+                <Image x:Name="TitleLogo" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                <TextBlock x:Name="VersionText" Text="v0.4" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
 
         <!-- ===== Menu + content =====
              Six places: Home, Play, Controllers, Profiles, Shortcuts, Settings.
-             The menu stays open (no hamburger) so every label is readable from the couch. -->
+             A narrow icon rail, as in v0.3: each icon's name shows as a tooltip. -->
         <NavigationView x:Name="Nav" Grid.Row="1"
-                        PaneDisplayMode="Left"
-                        OpenPaneLength="220"
+                        PaneDisplayMode="LeftCompact"
+                        CompactPaneLength="56"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="True"
                         IsPaneToggleButtonVisible="False"
-                        IsPaneOpen="True"
+                        IsPaneOpen="False"
                         SelectionChanged="Nav_SelectionChanged">
-            <NavigationView.PaneHeader>
-                <StackPanel Orientation="Horizontal" Spacing="12" Margin="14,4,0,18">
-                    <FontIcon Glyph="&#xE7FC;" FontSize="30" Foreground="{StaticResource DxoWhite}" VerticalAlignment="Center" />
-                    <StackPanel VerticalAlignment="Center">
-                        <!-- DXO wordmark (Assets\dxo-logo.png, white line art); text fallback below it -->
-                        <Image x:Name="TitleLogo" Height="16" Stretch="Uniform" HorizontalAlignment="Left" />
-                        <TextBlock x:Name="VersionText" Text="v0.4" Style="{StaticResource DxoCaption}" Margin="0,3,0,0" />
-                    </StackPanel>
-                </StackPanel>
-            </NavigationView.PaneHeader>
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Home" Tag="home">
+                <NavigationViewItem Content="Home" ToolTipService.ToolTip="Home" Tag="home">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Play" Tag="games">
+                <NavigationViewItem Content="Play" ToolTipService.ToolTip="Play" Tag="games">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Controllers" Tag="controller">
+                <NavigationViewItem Content="Controllers" ToolTipService.ToolTip="Controllers" Tag="controller">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Profiles" Tag="profiles">
+                <NavigationViewItem Content="Profiles" ToolTipService.ToolTip="Profiles" Tag="profiles">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE9E9;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Shortcuts" Tag="chords">
+                <NavigationViewItem Content="Shortcuts" ToolTipService.ToolTip="Shortcuts" Tag="chords">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xEDA7;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
