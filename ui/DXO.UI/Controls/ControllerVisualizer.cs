@@ -177,6 +177,7 @@ public sealed class ControllerVisualizer : UserControl
                 IsHitTestVisible = false,
             };
             if (p.TryGetProperty("fill", out _)) { path.Fill = InkBrush; path.Stroke = null; }
+            if (p.TryGetProperty("zone", out _)) { path.Stroke = null; path.StrokeThickness = 0; } // invisible until pressed
             if (p.TryGetProperty("dash", out var dash))
             {
                 var dc = new DoubleCollection(); // XAML dashes are in multiples of the stroke width
