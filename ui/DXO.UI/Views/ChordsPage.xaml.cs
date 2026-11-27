@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using DXO.UI.Controls;
@@ -11,42 +12,57 @@ using DXO.UI.ViewModels;
 
 namespace DXO.UI.Views;
 
-/// Shortcuts (milestone 7, reworked in 11): choose what each PS + button chord
-/// does, and what is in the quick menu. A switch at the top picks which one
-/// you're editing; the controller sits beside the editor as the guide (click a
-/// button or press PS + it on the pad to jump to its chord). Both tables live
-/// in the engine (chords.rs, radial.rs); this page edits them as JSON and keeps
-/// a copy in settings.json so they come back at the next start.
+/// Shortcuts (milestone 7, reworked in 11): what each PS + button chord does,
+/// and what is in the quick menu. The controller sits in the middle with each
+/// button's chord written around it; click a label, click the button on the
+/// drawing, or hold PS and press it on the pad, to change it. A switch at the
+/// top flips to the quick menu. Both tables live in the engine (chords.rs,
+/// radial.rs); this page edits them as JSON and keeps a copy in settings.json
+/// so they come back at the next start.
 public sealed partial class ChordsPage : Page
 {
-    /// Buttons that can be chorded with PS: the engine's name, the name printed on the pad, its state bit.
-    private static readonly (string Name, string Label, DxoButtons Bit)[] Buttons =
+    /// Buttons that can be chorded with PS: engine name, name on the pad, badge, state bit.
+    private static readonly (string Name, string Label, string Badge, DxoButtons Bit)[] Buttons =
     {
-        ("share", "Share", DxoButtons.Select), ("options", "Options", DxoButtons.Start), ("touchpad", "Touchpad", DxoButtons.Touchpad),
-        ("l3", "L3 (left stick click)", DxoButtons.L3), ("r3", "R3 (right stick click)", DxoButtons.R3),
-        ("up", "D-pad Up", DxoButtons.Up), ("down", "D-pad Down", DxoButtons.Down), ("left", "D-pad Left", DxoButtons.Left), ("right", "D-pad Right", DxoButtons.Right),
-        ("l1", "L1", DxoButtons.L1), ("r1", "R1", DxoButtons.R1), ("l2", "L2", DxoButtons.L2), ("r2", "R2", DxoButtons.R2),
-        ("cross", "Cross", DxoButtons.South), ("circle", "Circle", DxoButtons.East), ("square", "Square", DxoButtons.West), ("triangle", "Triangle", DxoButtons.North),
+        ("share", "Share", "SHARE", DxoButtons.Select), ("options", "Options", "OPTIONS", DxoButtons.Start),
+        ("touchpad", "Touchpad", "PAD", DxoButtons.Touchpad),
+        ("l3", "L3 (left stick click)", "L3", DxoButtons.L3), ("r3", "R3 (right stick click)", "R3", DxoButtons.R3),
+        ("up", "D-pad Up", "\u2191", DxoButtons.Up), ("down", "D-pad Down", "\u2193", DxoButtons.Down),
+        ("left", "D-pad Left", "\u2190", DxoButtons.Left), ("right", "D-pad Right", "\u2192", DxoButtons.Right),
+        ("l1", "L1", "L1", DxoButtons.L1), ("r1", "R1", "R1", DxoButtons.R1), ("l2", "L2", "L2", DxoButtons.L2), ("r2", "R2", "R2", DxoButtons.R2),
+        ("cross", "Cross", "\u2715", DxoButtons.South), ("circle", "Circle", "\u25CB", DxoButtons.East),
+        ("square", "Square", "\u25A1", DxoButtons.West), ("triangle", "Triangle", "\u25B3", DxoButtons.North),
+    };
+
+    /// Where each label goes, as in the person's sketch: sides, under the pad, and five groups.
+    private static readonly string[] LeftNames = { "l1", "l2", "share" }, RightNames = { "r1", "r2", "options" }, BelowNames = { "touchpad" };
+    private static readonly (string Title, string[] Names)[] GroupDefs =
+    {
+        ("D-PAD", new[] { "up", "down", "left", "right" }),
+        ("LEFT STICK", new[] { "l3" }),
+        ("GYRO", Array.Empty<string>()),
+        ("RIGHT STICK", new[] { "r3" }),
+        ("FACE BUTTONS", new[] { "cross", "circle", "square", "triangle" }),
     };
 
     private const int MaxMenuItems = 12;
 
     private List<SysBindingModel> _chords = new();
     private List<RadialItemModel> _menu = new();
-    private readonly List<Grid> _chordRowEls = new();
+    private readonly Dictionary<string, (Button Entry, TextBlock Text)> _entries = new();
     private bool _loading;
     private bool _menuMode;
-    private int _pickedRow = -1;
+    private string? _picked;
     private uint _lastChord;
 
-    private static readonly Brush PickedBrush = (Brush)Application.Current.Resources["DxoSurface"];
+    private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
     private static readonly Brush ClearBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
     public ChordsPage()
     {
         InitializeComponent();
         OffInfo.IsOpen = !App.Settings.SystemChords;
-        Pad.ZoneClicked += key => { if (!_menuMode) PickChord(key, scroll: true); };
+        Pad.ZoneClicked += key => { if (!_menuMode) OpenEditor(key); };
         LoadChords();
         LoadMenu();
         ShowMode();
@@ -58,22 +74,19 @@ public sealed partial class ChordsPage : Page
         App.Device.StateUpdated += OnState;
     }
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e)
-    {
-        App.Device.StateUpdated -= OnState;
-    }
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Device.StateUpdated -= OnState;
 
     private void OnState(DxoState s)
     {
         Pad.LoadSkin(ControllerVisualizer.SkinFor(s.Kind)); // no-op unless the pad changed
         Pad.Update(s.Buttons, s.LX, s.LY, s.RX, s.RY, s.L2, s.R2);
         if (_menuMode) return;
-        // PS held + another button: jump to that chord (once per press)
+        // PS held + another button: point at that chord (once per press)
         uint chord = (s.Buttons & (uint)DxoButtons.Home) != 0 ? s.Buttons & ~(uint)DxoButtons.Home : 0;
         if (chord != 0 && chord != _lastChord)
         {
             int i = Array.FindIndex(Buttons, b => (chord & (uint)b.Bit) != 0);
-            if (i >= 0) PickChord(Buttons[i].Name, scroll: true);
+            if (i >= 0) Pick(Buttons[i].Name, bringIntoView: true);
         }
         _lastChord = chord;
     }
@@ -88,7 +101,8 @@ public sealed partial class ChordsPage : Page
     private void ShowMode()
     {
         _menuMode = ModeBar.SelectedItem == MenuTab;
-        ChordsPanel.Visibility = _menuMode ? Visibility.Collapsed : Visibility.Visible;
+        var chordsOnly = _menuMode ? Visibility.Collapsed : Visibility.Visible;
+        ChordsPanel.Visibility = LeftSide.Visibility = RightSide.Visibility = CenterBelow.Visibility = chordsOnly;
         MenuPanel.Visibility = _menuMode ? Visibility.Visible : Visibility.Collapsed;
         StatusText.Text = "";
         if (_menuMode)
@@ -96,18 +110,16 @@ public sealed partial class ChordsPage : Page
             ModeCaption.Text = "A ring of actions in the middle of the screen, opened with a chord. Point at an item with a stick to use it.";
             var opener = _chords.FirstOrDefault(c => c.Action.Type == "radial_menu");
             Pad.SetSelected(opener?.Button);
-            string which = opener is null ? "" : Buttons.First(b => b.Name == opener.Button).Label;
             MenuChordText.Text = opener is null
                 ? "No chord opens the menu yet. Set one to \"Quick menu\" on the Chords side."
-                : $"Opens with PS + {which} (highlighted on the controller).";
-            PadHint.Text = opener is null ? "No chord opens the quick menu yet." : $"PS + {which} opens the menu.";
+                : $"Opens with PS + {Buttons.First(b => b.Name == opener.Button).Label}, lit on the controller.";
             DrawRing();
         }
         else
         {
             ModeCaption.Text = "Hold PS and press another button to do something on the PC without leaving your game. The game never sees the button, and a quick PS tap on its own still works. Changes apply straight away, for every controller.";
-            PadHint.Text = "Click a button, or hold PS and press it on your controller, to jump to its chord.";
-            Pad.SetSelected(_pickedRow >= 0 ? Buttons[_pickedRow].Name : null);
+            PadHint.Text = "Click a label or a button on the controller, or hold PS and press the button on your pad.";
+            Pad.SetSelected(_picked);
         }
     }
 
@@ -116,48 +128,142 @@ public sealed partial class ChordsPage : Page
     private void LoadChords()
     {
         var saved = SysBindingModel.ListFromJson(App.Engine?.ChordsJson ?? "");
-        // One row per button, whether or not it has an action yet.
+        // One entry per button, whether or not it has an action yet.
         _chords = Buttons.Select(b => new SysBindingModel
         {
             Button = b.Name,
             Action = saved.FirstOrDefault(s => s.Button.Equals(b.Name, StringComparison.OrdinalIgnoreCase))?.Action ?? new SysActionModel(),
         }).ToList();
-
-        _loading = true;
-        ChordRows.Children.Clear();
-        _chordRowEls.Clear();
-        for (int i = 0; i < _chords.Count; i++)
-        {
-            var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(8, 4, 8, 4), CornerRadius = new CornerRadius(6) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.Children.Add(new TextBlock { Text = "PS + " + Buttons[i].Label, VerticalAlignment = VerticalAlignment.Center });
-            var (box, param) = MakeEditor(_chords[i].Action, SaveChords);
-            Grid.SetColumn(box, 1);
-            Grid.SetColumn(param, 2);
-            row.Children.Add(box);
-            row.Children.Add(param);
-            string name = Buttons[i].Name;
-            box.GotFocus += (_, _) => PickChord(name, scroll: false);   // editing a row shows its button
-            param.GotFocus += (_, _) => PickChord(name, scroll: false);
-            ChordRows.Children.Add(row);
-            _chordRowEls.Add(row);
-        }
-        _loading = false;
-        if (_pickedRow >= 0) PickChord(Buttons[_pickedRow].Name, scroll: false);
+        BuildMap();
     }
 
-    /// Show one chord: its button lit on the controller, its row marked (and scrolled to).
-    private void PickChord(string button, bool scroll)
+    /// Lay the labels out round the controller.
+    private void BuildMap()
     {
-        int i = Array.FindIndex(Buttons, b => b.Name == button);
-        if (i < 0) return; // e.g. the PS button itself
-        if (_pickedRow >= 0 && _pickedRow < _chordRowEls.Count) _chordRowEls[_pickedRow].Background = ClearBrush;
-        _pickedRow = i;
-        _chordRowEls[i].Background = PickedBrush;
-        Pad.SetSelected(button);
-        if (scroll) _chordRowEls[i].StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0.4, AnimationDesired = true });
+        _entries.Clear();
+        LeftSide.Children.Clear();
+        RightSide.Children.Clear();
+        CenterBelow.Children.Clear();
+        Groups.Children.Clear();
+
+        foreach (var n in LeftNames) LeftSide.Children.Add(MakeEntry(n, badgeFirst: false));
+        foreach (var n in RightNames) RightSide.Children.Add(MakeEntry(n, badgeFirst: true));
+        foreach (var n in BelowNames) CenterBelow.Children.Add(MakeEntry(n, badgeFirst: true));
+        CenterBelow.Children.Add(new TextBlock
+        {
+            Text = "PS: hold it, then press a button", Style = (Style)Application.Current.Resources["DxoCaption"],
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+
+        for (int g = 0; g < GroupDefs.Length; g++)
+        {
+            var col = new StackPanel { Spacing = 4 };
+            col.Children.Add(new TextBlock
+            {
+                Text = GroupDefs[g].Title, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                CharacterSpacing = 80, Foreground = Res("DxoTextSecondary"), Margin = new Thickness(8, 0, 0, 4),
+            });
+            foreach (var n in GroupDefs[g].Names) col.Children.Add(MakeEntry(n, badgeFirst: true, stretch: true));
+            if (GroupDefs[g].Names.Length == 0)
+                col.Children.Add(new TextBlock
+                {
+                    Text = "Not used by chords", Style = (Style)Application.Current.Resources["DxoCaption"], Margin = new Thickness(8, 4, 0, 0),
+                });
+            Grid.SetColumn(col, g);
+            Groups.Children.Add(col);
+        }
+        if (_picked is not null) Pick(_picked, bringIntoView: false);
+    }
+
+    /// One label: the button's badge and what PS + it does. Click to change it.
+    private Button MakeEntry(string name, bool badgeFirst, bool stretch = false)
+    {
+        int i = Array.FindIndex(Buttons, b => b.Name == name);
+        var badge = new Border
+        {
+            MinWidth = 28, Height = 22, Padding = new Thickness(6, 0, 6, 0), CornerRadius = new CornerRadius(5),
+            Background = Res("DxoSurface"), BorderBrush = Res("DxoStroke"), BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = Buttons[i].Badge, FontSize = Buttons[i].Badge.Length > 3 ? 9.5 : 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 220 };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        if (badgeFirst) { row.Children.Add(badge); row.Children.Add(text); }
+        else { row.Children.Add(text); row.Children.Add(badge); }
+
+        var entry = new Button
+        {
+            Content = row, Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(6),
+            Background = ClearBrush, BorderThickness = new Thickness(0),
+            HorizontalAlignment = stretch ? HorizontalAlignment.Stretch : badgeFirst ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+            HorizontalContentAlignment = stretch ? HorizontalAlignment.Left : HorizontalAlignment.Center,
+        };
+        AutomationProperties_SetName(entry, "PS + " + Buttons[i].Label);
+        ToolTipService.SetToolTip(entry, "PS + " + Buttons[i].Label);
+        entry.Click += (_, _) => OpenEditor(name);
+        entry.GotFocus += (_, _) => Pick(name, bringIntoView: false);
+        entry.PointerEntered += (_, _) => Pad.SetSelected(name);
+        entry.PointerExited += (_, _) => Pad.SetSelected(_picked);
+        _entries[name] = (entry, text);
+        ShowEntry(name);
+        return entry;
+    }
+
+    private static void AutomationProperties_SetName(DependencyObject o, string name) =>
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(o, name);
+
+    /// The label's text: what the chord does, or a dash when nothing.
+    private void ShowEntry(string name)
+    {
+        if (!_entries.TryGetValue(name, out var e)) return;
+        var a = _chords.First(c => c.Button == name).Action;
+        bool none = a.Type is "" or "none";
+        e.Text.Text = none ? "\u2014" : Describe(a);
+        e.Text.Foreground = Res(none ? "DxoTextMuted" : "DxoText");
+    }
+
+    private static string Describe(SysActionModel a)
+    {
+        if (a.Type == "keys" && a.Keys is { Count: > 0 }) return KeyNames.Format(a.Keys);
+        if (a.Type == "launch" && !string.IsNullOrWhiteSpace(a.Target))
+            return "Open " + System.IO.Path.GetFileNameWithoutExtension(a.Target.TrimEnd('\\', '/'));
+        return SysActionModel.Choices.FirstOrDefault(c => c.Type == a.Type).Label ?? a.Type;
+    }
+
+    /// Point at one chord: its button lit on the controller, its label marked.
+    private void Pick(string name, bool bringIntoView)
+    {
+        if (_picked is not null && _entries.TryGetValue(_picked, out var old)) old.Entry.Background = ClearBrush;
+        if (!_entries.TryGetValue(name, out var e)) return; // e.g. the PS button itself
+        _picked = name;
+        e.Entry.Background = Res("DxoSurface");
+        Pad.SetSelected(name);
+        if (bringIntoView) e.Entry.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0.5, AnimationDesired = true });
+    }
+
+    /// The editor for one chord, in a flyout on its label.
+    private void OpenEditor(string name)
+    {
+        if (!_entries.TryGetValue(name, out var e)) return;
+        Pick(name, bringIntoView: true);
+        int i = Array.FindIndex(Buttons, b => b.Name == name);
+        var binding = _chords.First(c => c.Button == name);
+        _loading = true;
+        var (box, param) = MakeEditor(binding.Action, () => { SaveChords(); ShowEntry(name); });
+        _loading = false;
+        box.HorizontalAlignment = HorizontalAlignment.Stretch;
+        box.Width = double.NaN;
+        var panel = new StackPanel { Spacing = 8, Width = 300 };
+        panel.Children.Add(new TextBlock { Text = "PS + " + Buttons[i].Label, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        panel.Children.Add(box);
+        panel.Children.Add(param);
+        var flyout = new Flyout { Content = panel, Placement = FlyoutPlacementMode.Bottom };
+        flyout.Opened += (_, _) => box.Focus(FocusState.Programmatic);
+        flyout.ShowAt(e.Entry);
     }
 
     private void SaveChords()
@@ -180,7 +286,6 @@ public sealed partial class ChordsPage : Page
         LoadChords();
         StatusText.Text = "DXO's chords are back.";
     }
-
     // ================= quick menu: preview =================
 
     /// The ring as it will appear: a label per item, the first at the top, then clockwise.

@@ -5,95 +5,97 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dxo="using:DXO.UI.Controls">
 
-    <!-- Shortcuts: one switch for what you're editing (chords or the quick menu),
-         the controller in the middle as the guide, the editor beside it. -->
-    <Grid Padding="{StaticResource DxoPagePadding}" RowSpacing="8">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <!-- Shortcuts: the controller in the middle with every button's shortcut
+         written around it (shoulders, triggers, Share and Options at the sides,
+         the rest in labelled groups underneath). Click a label, a button on the
+         drawing, or hold PS and press the button to change it. A switch at the
+         top flips to the quick menu. -->
+    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Padding="{StaticResource DxoPagePadding}" Spacing="8">
+            <TextBlock Text="Shortcuts" Style="{StaticResource DxoPageTitle}" />
+            <TextBlock x:Name="ModeCaption" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
 
-        <TextBlock Text="Shortcuts" Style="{StaticResource DxoPageTitle}" />
-        <TextBlock x:Name="ModeCaption" Grid.Row="1" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
+            <SelectorBar x:Name="ModeBar" SelectionChanged="ModeBar_SelectionChanged" Margin="0,4,0,0">
+                <SelectorBarItem x:Name="ChordsTab" Text="Chords" IsSelected="True">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE765;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem x:Name="MenuTab" Text="Quick menu">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xF0E2;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+            </SelectorBar>
 
-        <SelectorBar x:Name="ModeBar" Grid.Row="2" SelectionChanged="ModeBar_SelectionChanged" Margin="0,4,0,4">
-            <SelectorBarItem x:Name="ChordsTab" Text="Chords" Tag="chords" IsSelected="True">
-                <SelectorBarItem.Icon><FontIcon Glyph="&#xE765;" /></SelectorBarItem.Icon>
-            </SelectorBarItem>
-            <SelectorBarItem x:Name="MenuTab" Text="Quick menu" Tag="menu">
-                <SelectorBarItem.Icon><FontIcon Glyph="&#xF0E2;" /></SelectorBarItem.Icon>
-            </SelectorBarItem>
-        </SelectorBar>
+            <InfoBar x:Name="OffInfo" IsOpen="False" IsClosable="False" Severity="Warning" Title="Chords are switched off"
+                     Message="Turn on &quot;Controller shortcuts (chords)&quot; in Settings to use them." />
 
-        <Grid Grid.Row="3" ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="5*" MinWidth="340" />
-                <ColumnDefinition Width="6*" MinWidth="420" />
-            </Grid.ColumnDefinitions>
-
-            <!-- The guide: the controller, live. Click a button or press it on the pad. -->
-            <Border Style="{StaticResource DxoCard}" VerticalAlignment="Top">
-                <StackPanel Spacing="10">
-                    <dxo:ControllerVisualizer x:Name="Pad" Height="340" />
-                    <TextBlock x:Name="PadHint" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
+            <!-- ===== The map: sides | controller | sides ===== -->
+            <Grid ColumnSpacing="20" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="200" />
+                    <ColumnDefinition Width="2.2*" />
+                    <ColumnDefinition Width="*" MinWidth="200" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="LeftSide" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <dxo:ControllerVisualizer x:Name="Pad" Height="360" />
+                    <!-- under the pad: the touchpad and the PS button -->
+                    <StackPanel x:Name="CenterBelow" Spacing="4" HorizontalAlignment="Center" />
                 </StackPanel>
-            </Border>
+                <StackPanel x:Name="RightSide" Grid.Column="2" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Left" />
+            </Grid>
 
-            <ScrollViewer Grid.Column="1" x:Name="EditorScroll">
-                <StackPanel Spacing="8" Padding="0,0,12,0">
-                    <!-- ===== Chords ===== -->
-                    <StackPanel x:Name="ChordsPanel" Spacing="8">
-                        <InfoBar x:Name="OffInfo" IsOpen="False" IsClosable="False" Severity="Warning" Title="Chords are switched off"
-                                 Message="Turn on &quot;Controller shortcuts (chords)&quot; in Settings to use them." />
-                        <Border Style="{StaticResource DxoCard}">
-                            <StackPanel x:Name="ChordRows" Spacing="4" />
-                        </Border>
-                        <Button Content="Restore DXO's chords" Click="ResetChords_Click" />
-                    </StackPanel>
+            <!-- ===== Chords: the groups under the pad ===== -->
+            <StackPanel x:Name="ChordsPanel" Spacing="8">
+                <Grid x:Name="Groups" ColumnSpacing="12" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+                    <Button Content="Restore DXO's chords" Click="ResetChords_Click" />
+                    <TextBlock x:Name="PadHint" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
 
-                    <!-- ===== Quick menu ===== -->
-                    <StackPanel x:Name="MenuPanel" Spacing="8" Visibility="Collapsed">
-                        <Border Style="{StaticResource DxoCard}">
-                            <Grid ColumnSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <!-- how the ring will look: first item on top, then clockwise -->
-                                <Canvas x:Name="RingPreview" Width="220" Height="220" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
-                                    <TextBlock Text="The ring" FontWeight="SemiBold" />
-                                    <TextBlock Style="{StaticResource DxoCaption}" TextWrapping="Wrap"
-                                               Text="Point at an item with a stick and let go, or press Cross. The first item sits at the top and the rest go round clockwise. Up to 12 items." />
-                                    <TextBlock x:Name="MenuChordText" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource DxoCard}">
-                            <StackPanel x:Name="MenuRows" Spacing="6" />
-                        </Border>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Style="{StaticResource AccentButtonStyle}" Click="AddItem_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE710;" FontSize="13" />
-                                    <TextBlock Text="Add an item" />
-                                </StackPanel>
-                            </Button>
-                            <Button Click="TryMenu_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE768;" FontSize="13" />
-                                    <TextBlock Text="Show the menu" />
-                                </StackPanel>
-                            </Button>
-                            <Button Content="Restore DXO's menu" Click="ResetMenu_Click" />
+            <!-- ===== Quick menu ===== -->
+            <StackPanel x:Name="MenuPanel" Spacing="8" Visibility="Collapsed" Margin="0,8,0,0">
+                <Border Style="{StaticResource DxoCard}">
+                    <Grid ColumnSpacing="20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- how the ring will look: first item on top, then clockwise -->
+                        <Canvas x:Name="RingPreview" Width="220" Height="220" />
+                        <StackPanel Grid.Column="1" Spacing="8">
+                            <TextBlock x:Name="MenuChordText" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource DxoCaption}" TextWrapping="Wrap"
+                                       Text="Point at an item with a stick and let go, or press Cross. The first item sits at the top and the rest go round clockwise. Up to 12 items." />
+                            <StackPanel x:Name="MenuRows" Spacing="6" Margin="0,6,0,0" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Style="{StaticResource AccentButtonStyle}" Click="AddItem_Click">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE710;" FontSize="13" />
+                                        <TextBlock Text="Add an item" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="TryMenu_Click">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE768;" FontSize="13" />
+                                        <TextBlock Text="Show the menu" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Content="Restore DXO's menu" Click="ResetMenu_Click" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
 
-                    <TextBlock x:Name="StatusText" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
-                </StackPanel>
-            </ScrollViewer>
-        </Grid>
-    </Grid>
+            <TextBlock x:Name="StatusText" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
 </Page>
