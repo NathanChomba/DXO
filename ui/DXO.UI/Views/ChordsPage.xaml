@@ -34,13 +34,13 @@
                     <ColumnDefinition Width="2.2*" />
                     <ColumnDefinition Width="*" MinWidth="200" />
                 </Grid.ColumnDefinitions>
-                <StackPanel x:Name="LeftSide" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                <StackPanel x:Name="LeftSide" Spacing="6" VerticalAlignment="Top" Margin="0,64,0,0" HorizontalAlignment="Right" />
                 <StackPanel Grid.Column="1" Spacing="4">
                     <dxo:ControllerVisualizer x:Name="Pad" Height="360" />
                     <!-- under the pad: the touchpad and the PS button -->
                     <StackPanel x:Name="CenterBelow" Spacing="4" HorizontalAlignment="Center" />
                 </StackPanel>
-                <StackPanel x:Name="RightSide" Grid.Column="2" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                <StackPanel x:Name="RightSide" Grid.Column="2" Spacing="6" VerticalAlignment="Top" Margin="0,64,0,0" HorizontalAlignment="Left" />
             </Grid>
 
             <!-- ===== Chords: the groups under the pad ===== -->
