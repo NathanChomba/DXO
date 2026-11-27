@@ -38,7 +38,7 @@ public sealed partial class MyControllerPage : Page
     private void OnState(Native.DxoState s)
     {
         Visualizer.LoadSkin(Controls.ControllerVisualizer.SkinFor(s.Kind)); // no-op unless the pad changed
-        Visualizer.Update(s.Buttons, s.LX, s.LY, s.RX, s.RY);
+        Visualizer.Update(s.Buttons, s.LX, s.LY, s.RX, s.RY, s.L2, s.R2);
         L2Arc.SetValue(s.L2);
         R2Arc.SetValue(s.R2);
     }

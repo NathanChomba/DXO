@@ -45,7 +45,7 @@ public sealed partial class HomePage : Page
     private void OnState(Native.DxoState s)
     {
         Visualizer.LoadSkin(Controls.ControllerVisualizer.SkinFor(s.Kind)); // no-op unless the pad changed
-        Visualizer.Update(s.Buttons, s.LX, s.LY, s.RX, s.RY);
+        Visualizer.Update(s.Buttons, s.LX, s.LY, s.RX, s.RY, s.L2, s.R2);
     }
 
     private void OnDeviceChanged(object? sender, PropertyChangedEventArgs e)
