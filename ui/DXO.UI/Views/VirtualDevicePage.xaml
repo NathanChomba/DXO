@@ -38,12 +38,85 @@
 
                 <StackPanel Spacing="4">
                     <TextBlock Text="Emulation mode" Style="{StaticResource DxoSectionTitle}" Margin="0,0,0,6" />
-                    <RadioButtons x:Name="Mode" SelectionChanged="Mode_SelectionChanged">
-                        <RadioButton Content="Native mode: no virtual controller, games read your pad directly" />
-                        <RadioButton Content="Xbox 360 controller: works with almost every PC game" />
-                        <RadioButton Content="DualShock 4 controller: games show PlayStation button prompts" />
-                        <RadioButton Content="DualSense: native adaptive triggers in supported games (research)" IsEnabled="False" />
-                    </RadioButtons>
+                    <!-- One row per mode: platform logo, name and what it means. The logos are
+                         files in Logos\ (placeholders until the designer's versions). -->
+                    <ListView x:Name="Mode" SelectionMode="Single" SelectionChanged="Mode_SelectionChanged"
+                              AutomationProperties.Name="Emulation mode">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <Setter Property="Padding" Value="14,12" />
+                                <Setter Property="MinHeight" Value="64" />
+                                <Setter Property="CornerRadius" Value="8" />
+                                <Setter Property="Background" Value="{StaticResource DxoSurfaceLow}" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListViewItem AutomationProperties.Name="Native mode">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource DxoSurface}">
+                                    <FontIcon Glyph="&#xE7FC;" FontSize="20" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Native mode" FontWeight="SemiBold" />
+                                    <TextBlock Text="No virtual controller. Games read your pad directly." Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ListViewItem>
+                        <ListViewItem AutomationProperties.Name="Xbox 360 controller">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource DxoSurface}">
+                                    <Image x:Name="XboxLogo" Width="22" Height="22" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Xbox 360 controller" FontWeight="SemiBold" />
+                                    <TextBlock Text="Works with almost every PC game. Rumble reaches your pad." Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ListViewItem>
+                        <ListViewItem AutomationProperties.Name="DualShock 4 controller">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource DxoSurface}">
+                                    <Image x:Name="Ds4Logo" Width="24" Height="24" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="DualShock 4 controller" FontWeight="SemiBold" />
+                                    <TextBlock Text="Games show PlayStation button prompts." Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </ListViewItem>
+                        <ListViewItem IsEnabled="False" Opacity="0.5" AutomationProperties.Name="DualSense, coming later">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource DxoSurface}">
+                                    <Image x:Name="DualSenseLogo" Width="24" Height="24" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="DualSense" FontWeight="SemiBold" />
+                                    <TextBlock Text="Adaptive triggers in games that support them." Style="{StaticResource DxoCaption}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Border Grid.Column="2" Padding="8,2" CornerRadius="10" Background="{StaticResource DxoSurface}" VerticalAlignment="Center">
+                                    <TextBlock Text="Coming later" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" />
+                                </Border>
+                            </Grid>
+                        </ListViewItem>
+                    </ListView>
                     <TextBlock x:Name="ModeNote" Style="{StaticResource DxoCaption}" Margin="0,8,0,0" />
                 </StackPanel>
 

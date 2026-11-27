@@ -16,6 +16,16 @@ public sealed partial class VirtualDevicePage : Page
     {
         InitializeComponent();
         _status.Tick += (_, _) => ShowStatus();
+        XboxLogo.Source = Logo("xbox");
+        Ds4Logo.Source = Logo("playstation");
+        DualSenseLogo.Source = Logo("playstation");
+    }
+
+    /// Platform logos live in Logos\ next to the app, so they can be swapped without a rebuild.
+    internal static Microsoft.UI.Xaml.Media.Imaging.SvgImageSource? Logo(string name)
+    {
+        string path = System.IO.Path.Combine(AppContext.BaseDirectory, "Logos", name + ".svg");
+        return System.IO.File.Exists(path) ? new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri(path)) : null;
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -78,7 +88,7 @@ public sealed partial class VirtualDevicePage : Page
         bool connected = App.Device.Connected;
 
         VirtualText.Text = !connected ? "No controller connected"
-            : v.VirtualActive != 0 ? "Games see: Xbox 360 controller"
+            : v.VirtualActive != 0 ? (v.Target == 2 ? "Games see: DualShock 4 controller" : "Games see: Xbox 360 controller")
             : "Games see: your real controller";
         VirtualDot.Fill = (Brush)res[connected && v.VirtualActive != 0 ? "DxoSuccess" : "DxoTextSecondary"];
 

@@ -42,6 +42,11 @@
       <Link>Skins\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- Platform logos for the emulation choices (placeholders until the designer's versions) -->
+    <None Include="Assets\Logos\*.svg">
+      <Link>Logos\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="Assets\dxo.ico;Assets\dxo-logo.png">
       <Link>%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
