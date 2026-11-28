@@ -59,6 +59,7 @@ public sealed class RadialOverlay : OverlayWindow
         // See-through window: the game shows behind, untouched. (A full-screen
         // blur and dim hid too much of the game, so there is none.)
         SystemBackdrop = new SeeThroughBackdrop(blur: false);
+        MakePerPixelTransparent(Hwnd);
 
         _page.RenderTransform = new CompositeTransform { CenterX = PageW / 2, CenterY = PageH / 2 };
         _view = new Viewbox { Stretch = Stretch.Uniform, Child = _page, RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5), RenderTransform = _zoom };
@@ -252,6 +253,18 @@ public sealed class RadialOverlay : OverlayWindow
 
     // ---- see-through window ----
 
+    /// A transparent backdrop brush alone is drawn as opaque black. A layered
+    /// window (alpha 255) with the DWM frame extended over the whole client
+    /// area makes DWM honour the per-pixel alpha of what XAML draws.
+    private static void MakePerPixelTransparent(IntPtr hwnd)
+    {
+        long ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE).ToInt64();
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_LAYERED));
+        SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+        var m = new MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+        DwmExtendFrameIntoClientArea(hwnd, ref m);
+    }
+
     /// The window's backdrop: Windows' blur of what is behind it, or nothing
     /// at all. Either way the window itself is transparent, so the vignette
     /// and the wheel are all that is drawn on top of the game.
@@ -305,5 +318,16 @@ public sealed class RadialOverlay : OverlayWindow
 
     // ---- Win32 ----
 
+    private const int GWL_EXSTYLE = -20;
+    private const long WS_EX_LAYERED = 0x00080000;
+    private const uint LWA_ALPHA = 0x2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MARGINS { public int Left, Right, Top, Bottom; }
+
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern IntPtr GetWindowLongPtrW(IntPtr hwnd, int index);
+    [DllImport("user32.dll")] private static extern IntPtr SetWindowLongPtrW(IntPtr hwnd, int index, IntPtr value);
+    [DllImport("user32.dll")] private static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint key, byte alpha, uint flags);
+    [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
 }
