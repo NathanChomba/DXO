@@ -44,11 +44,24 @@ public sealed class AppSettings
     public string UpdateDismissed { get; set; } = "";
     /// PS + Options shows DXO's on-screen keyboard, which types into the app in front.
     public bool OnScreenKeyboard { get; set; } = true;
-    /// Size of the on-screen keyboard: 1 = half the screen's width.
+    /// Size of the on-screen keyboard: 1 = normal (keys about as big as
+    /// Windows' gamepad keyboard; the floating panel is about half the screen wide).
     public double KeyboardScale { get; set; } = 1.0;
     /// PS + Options opens Windows 11's own gamepad keyboard instead of DXO's,
     /// for a controller emulated as an Xbox pad. Experimental.
     public bool UseWindowsKeyboard { get; set; }
+    /// Keyboard colours: "Dark" (DXO's Obsidian and Graphite) or "Light".
+    public string KeyboardTheme { get; set; } = "Dark";
+    /// Button badges on the keys: "Auto" (follow the controller), "PlayStation", "Xbox".
+    public string KeyboardBadges { get; set; } = "Auto";
+    /// Open DXO's keyboard by itself when a text field in any app gets focus
+    /// while the controller is in use (Windows' gamepad keyboard habit).
+    public bool KeyboardAutoOpen { get; set; }
+    /// Docked full width along the bottom (else a floating panel).
+    public bool KeyboardDocked { get; set; } = true;
+    /// Where the floating panel sits: share of the free screen space, 0..1.
+    public double KeyboardPosX { get; set; } = 0.5;
+    public double KeyboardPosY { get; set; } = 1.0;
     /// The system chord table as the engine's JSON; "" = DXO's defaults.
     public string ChordsJson { get; set; } = "";
     /// The quick-menu items as the engine's JSON; "" = DXO's defaults.

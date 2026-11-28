@@ -84,6 +84,22 @@ public class OverlayWindow : Window
         AppWindow.MoveAndResize(new RectInt32(x, y, w, h));
     }
 
+    /// The work area (screen minus taskbar) of the screen that the app in front is on.
+    protected RectInt32 ForegroundWorkArea()
+    {
+        IntPtr fg = GetForegroundWindow();
+        var id = Win32Interop.GetWindowIdFromWindow(fg != IntPtr.Zero ? fg : Hwnd);
+        return DisplayArea.GetFromWindowId(id, DisplayAreaFallback.Primary).WorkArea;
+    }
+
+    /// Rounded corners (a floating panel) or square ones (docked to an edge).
+    /// Windows 10 ignores this and stays square.
+    protected void SetRoundCorners(bool round)
+    {
+        int pref = round ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
+        DwmSetWindowAttribute(Hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, sizeof(int));
+    }
+
     /// A square window in the middle of the screen that the app in front is
     /// on; `heightFraction` is its side as a share of that screen's height.
     protected void PlaceCentre(double heightFraction)
@@ -105,6 +121,7 @@ public class OverlayWindow : Window
     private static readonly IntPtr HWND_TOPMOST = new(-1);
     private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_DONOTROUND = 1;
     private const int DWMWCP_ROUND = 2;
 
     [DllImport("user32.dll")] private static extern IntPtr GetWindowLongPtrW(IntPtr hwnd, int index);

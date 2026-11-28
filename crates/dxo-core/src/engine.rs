@@ -36,8 +36,8 @@ use hidapi::HidApi;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::ffi::CString;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -215,6 +215,9 @@ struct Shared {
     osk_external: AtomicBool,
     /// ...and this asks the UI to open or close it (the UI polls and clears).
     osk_external_toggle: AtomicBool,
+    /// When a controller was last used (`ms_now()`), so the UI can tell if
+    /// the pad or the mouse and keyboard came last (keyboard auto-open).
+    pad_activity_ms: AtomicU64,
     /// The quick menu (radial) and the slot of the controller driving it.
     radial: Mutex<Radial>,
     radial_owner: AtomicUsize,
@@ -228,6 +231,12 @@ struct Shared {
 
 /// `Shared::osk_owner` while the keyboard is closed.
 const OSK_CLOSED: usize = usize::MAX;
+
+/// Milliseconds since the engine's clock started (first use).
+fn ms_now() -> u64 {
+    static EPOCH: OnceLock<Instant> = OnceLock::new();
+    EPOCH.get_or_init(Instant::now).elapsed().as_millis() as u64
+}
 
 impl Shared {
     /// Is this exe (or whatever is full screen right now) a game? Decides
@@ -257,7 +266,9 @@ impl Shared {
 
     fn osk_close(&self) {
         self.osk_owner.store(OSK_CLOSED, Ordering::Release);
-        self.osk.lock().unwrap().close();
+        // A locked Ctrl / Win / Alt must not stay held down after the keyboard goes.
+        let released = self.osk.lock().unwrap().close();
+        bindings::send(&osk_events(&released));
     }
 
     /// Open the quick menu for the controller in `slot`.
@@ -346,6 +357,7 @@ impl Engine {
             game_front: AtomicBool::new(false),
             osk_external: AtomicBool::new(false),
             osk_external_toggle: AtomicBool::new(false),
+            pad_activity_ms: AtomicU64::new(ms_now()),
             radial: Mutex::new(Radial::default()),
             radial_owner: AtomicUsize::new(OSK_CLOSED),
             chord_map: Mutex::new(chords::default_map()),
@@ -588,6 +600,22 @@ impl Engine {
             typed
         };
         bindings::send(&osk_events(&typed));
+    }
+
+    /// Docked or floating, and where the floating panel sits (0..1 on each
+    /// axis): the UI restores the last place when the app starts.
+    pub fn set_osk_dock(&self, docked: bool, x: f32, y: f32) {
+        self.shared.osk.lock().unwrap().set_dock(docked, (x, y));
+    }
+
+    /// Dock or float the keyboard (the button in its top bar).
+    pub fn osk_toggle_dock(&self) {
+        self.shared.osk.lock().unwrap().toggle_dock();
+    }
+
+    /// Milliseconds since any controller was last used.
+    pub fn pad_idle_ms(&self) -> u64 {
+        ms_now().saturating_sub(self.shared.pad_activity_ms.load(Ordering::Relaxed))
     }
 
     /// Settings: let PS + Options open Windows' own gamepad keyboard for a
@@ -1142,6 +1170,7 @@ fn run_pad(sh: &Shared, pad: &Pad, dev: Device, hh: Option<Arc<HidHide>>) {
                 if is_activity(&activity_ref, &raw) {
                     activity_ref = raw;
                     last_activity = now;
+                    sh.pad_activity_ms.store(ms_now(), Ordering::Relaxed);
                 }
                 last_raw = raw;
 
@@ -1465,6 +1494,8 @@ fn osk_events(typed: &[OskOut]) -> Vec<bindings::InputEvent> {
                 ev.push(InputEvent::Key { vk, down: true });
                 ev.push(InputEvent::Key { vk, down: false });
             }
+            OskOut::Down(vk) => ev.push(InputEvent::Key { vk, down: true }),
+            OskOut::Up(vk) => ev.push(InputEvent::Key { vk, down: false }),
         }
     }
     ev
@@ -1616,6 +1647,7 @@ mod tests {
             game_front: AtomicBool::new(false),
             osk_external: AtomicBool::new(false),
             osk_external_toggle: AtomicBool::new(false),
+            pad_activity_ms: AtomicU64::new(ms_now()),
             radial: Mutex::new(Radial::default()),
             radial_owner: AtomicUsize::new(OSK_CLOSED),
             chord_map: Mutex::new(chords::default_map()),
@@ -1710,6 +1742,10 @@ mod tests {
         assert_eq!(ev[2], InputEvent::Key { vk: 0x0D, down: true });
         assert_eq!(ev[3], InputEvent::Key { vk: 0x0D, down: false });
         assert_eq!(ev.len(), 8, "a character outside the basic plane is two units");
+        let held = osk_events(&[OskOut::Down(0xA2), OskOut::Key(0x43), OskOut::Up(0xA2)]);
+        assert_eq!(held.len(), 4);
+        assert_eq!(held[0], InputEvent::Key { vk: 0xA2, down: true });
+        assert_eq!(held[3], InputEvent::Key { vk: 0xA2, down: false });
     }
 
     #[test]

@@ -19,6 +19,10 @@ public sealed class OnScreenKeyboard
     private bool _keyboardShown, _menuShown;
     private double _scale;
     private bool _errorLogged;
+    // Settings opt-in: open by itself when a text field gets focus.
+    private TextFieldWatcher? _watcher;
+    private int _focusSeen;
+    private bool _autoOpened;
 
     /// The keyboard or quick menu was asked for but the engine refused: a
     /// game is in front and the controller is in Native mode.
@@ -45,13 +49,15 @@ public sealed class OnScreenKeyboard
             // ---- keyboard ----
             DxoOsk o = engine.GetOsk();
             bool open = o.Open != 0;
+            open = AutoOpen(engine, open);
+            if (open && o.Open == 0) o = engine.GetOsk();
             if (open && !_keyboardShown)
             {
                 _keyboard ??= new KeyboardOverlay(); // built the first time it is needed
-                _keyboard.SetHints(KindOf(engine, o.Owner));
-                _keyboard.Update(o, engine);
+                _keyboard.ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, KindOf(engine, o.Owner));
                 _scale = App.Settings.KeyboardScale;
                 _keyboard.Place(_scale);
+                _keyboard.Update(o, engine);
                 _keyboard.ShowNoActivate();
                 _keyboardShown = true;
             }
@@ -59,6 +65,8 @@ public sealed class OnScreenKeyboard
             {
                 _keyboard?.HideOverlay();
                 _keyboardShown = false;
+                _autoOpened = false;
+                SaveDock(o);
             }
             else if (open && _keyboard is not null)
             {
@@ -99,6 +107,56 @@ public sealed class OnScreenKeyboard
         }
     }
 
+    /// Settings opt-in: open the keyboard when a text field in another app
+    /// gets focus while the controller is the thing in use, and close it again
+    /// when focus moves off text (only if it opened by itself). Returns
+    /// whether the keyboard is open now.
+    private bool AutoOpen(DxoEngine engine, bool open)
+    {
+        bool want = App.Settings.KeyboardAutoOpen && App.Settings.OnScreenKeyboard;
+        if (!want)
+        {
+            _watcher?.Dispose();
+            _watcher = null;
+            return open;
+        }
+        if (_watcher is null)
+        {
+            _watcher = new TextFieldWatcher();
+            return open;
+        }
+        if (!_watcher.TakeChange(ref _focusSeen, out bool isText)) return open;
+        if (isText && !open)
+        {
+            // The controller came last: it was used no longer ago than the mouse
+            // or keyboard (DXO's own key presses count as the controller's), and
+            // recently. A click into a text field with the mouse does nothing.
+            uint pad = engine.PadIdleMs, other = TextFieldWatcher.InputIdleMs();
+            if (pad < 10_000 && pad <= other + 250 && engine.SetOskOpen(true))
+            {
+                _autoOpened = true;
+                return true;
+            }
+        }
+        else if (!isText && open && _autoOpened)
+        {
+            engine.SetOskOpen(false);
+            return false;
+        }
+        return open;
+    }
+
+    /// Remember docked / floating and the floating position for next time.
+    private static void SaveDock(DxoOsk o)
+    {
+        var s = App.Settings;
+        if (s.KeyboardDocked == o.Docked && Math.Abs(s.KeyboardPosX - o.PosX) < 0.001 && Math.Abs(s.KeyboardPosY - o.PosY) < 0.001) return;
+        s.KeyboardDocked = o.Docked;
+        s.KeyboardPosX = o.PosX;
+        s.KeyboardPosY = o.PosY;
+        s.Save();
+    }
+
     private static byte KindOf(DxoEngine engine, byte slot)
     {
         foreach (var p in engine.ListPads())
@@ -110,6 +168,8 @@ public sealed class OnScreenKeyboard
     public void Shutdown()
     {
         _timer.Stop();
+        _watcher?.Dispose();
+        _watcher = null;
         try { _keyboard?.Close(); } catch { }
         try { _menu?.Close(); } catch { }
         _keyboard = null;

@@ -36,6 +36,9 @@ public sealed partial class SettingsPage : Page
         // Windows 10 has no gamepad keyboard layout: don't offer it there.
         if (Environment.OSVersion.Version.Build >= 22000) WinKeyboardCard.Visibility = Visibility.Visible;
         KeyboardSizeSlider.Value = Math.Clamp(Math.Round(App.Settings.KeyboardScale * 100), 60, 150);
+        KeyboardThemeBox.SelectedIndex = App.Settings.KeyboardTheme == "Light" ? 1 : 0;
+        KeyboardBadgesBox.SelectedIndex = App.Settings.KeyboardBadges switch { "PlayStation" => 1, "Xbox" => 2, _ => 0 };
+        KeyboardAutoToggle.IsOn = App.Settings.KeyboardAutoOpen;
         UpdateSourceBox.Text = App.Settings.UpdateSource;
         UpdateToggle.IsOn = App.Settings.CheckUpdatesOnStart;
         UpdateCard.Description = $"You have DXO {App.Version}.";
@@ -183,6 +186,22 @@ public sealed partial class SettingsPage : Page
         if (_loading) return;
         App.Settings.KeyboardScale = e.NewValue / 100.0;
         App.Settings.Save(); // an open keyboard resizes on its next refresh
+    }
+
+    // Colours and badges: an open keyboard picks them up the next time it opens.
+    private void KeyboardLook_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        App.Settings.KeyboardTheme = (KeyboardThemeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Dark";
+        App.Settings.KeyboardBadges = (KeyboardBadgesBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Auto";
+        App.Settings.Save();
+    }
+
+    private void KeyboardAuto_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        App.Settings.KeyboardAutoOpen = KeyboardAutoToggle.IsOn;
+        App.Settings.Save(); // the keyboard watcher starts or stops on its next tick
     }
 
     private void Battery_Toggled(object sender, RoutedEventArgs e)

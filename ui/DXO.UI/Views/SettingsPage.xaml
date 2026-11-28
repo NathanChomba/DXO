@@ -46,7 +46,7 @@
                 <ToggleSwitch x:Name="ChordToggle" Toggled="Chord_Toggled" />
             </controls:SettingsCard>
             <controls:SettingsCard Header="On-screen keyboard"
-                                   Description="Hold PS and press Options to type in any app with the controller. Cross/A presses the highlighted key, Square/X is Backspace, Triangle/Y is Space, Options is Enter, L3 is Shift, L2 switches to symbols, Circle/B closes it. The keys can also be clicked or tapped. Needs controller shortcuts (above) to be on. Over a game it only opens while the controller is emulated as an Xbox 360 or DualShock 4 pad.">
+                                   Description="Hold PS and press Options to type in any app with the controller. Cross/A presses the highlighted key, Square/X is Backspace, Triangle/Y is Space, Options is Enter, L3 is Shift, L2 switches to symbols, L1/R1 move the cursor, Circle/B closes it. Hold R2 and press Cross/A on a top-row letter for its number. Ctrl, Win and Alt work for the next key; press one twice to hold it down (Alt twice, then Tab, switches apps). Create/View docks or floats the keyboard, and the right stick moves it while it floats. The keys can also be clicked or tapped. Needs controller shortcuts (above) to be on. Over a game it only opens while the controller is emulated as an Xbox 360 or DualShock 4 pad.">
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE765;" /></controls:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="KeyboardToggle" Toggled="Keyboard_Toggled" />
             </controls:SettingsCard>
@@ -55,9 +55,28 @@
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE92E;" /></controls:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="WinKeyboardToggle" Toggled="WinKeyboard_Toggled" />
             </controls:SettingsCard>
-            <controls:SettingsCard Header="Keyboard size" Description="How big the on-screen keyboard is drawn. 100% is half the width of the screen.">
+            <controls:SettingsCard Header="Keyboard size" Description="How big the keys are drawn. At 100% they match Windows' own gamepad keyboard.">
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></controls:SettingsCard.HeaderIcon>
                 <Slider x:Name="KeyboardSizeSlider" Width="220" Minimum="60" Maximum="150" StepFrequency="10" ValueChanged="KeyboardSize_Changed" />
+            </controls:SettingsCard>
+            <controls:SettingsCard Header="Keyboard colours" Description="Dark uses DXO's own colours. Light matches Windows' light look.">
+                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></controls:SettingsCard.HeaderIcon>
+                <ComboBox x:Name="KeyboardThemeBox" Width="160" SelectionChanged="KeyboardLook_Changed">
+                    <ComboBoxItem Content="Dark" Tag="Dark" />
+                    <ComboBoxItem Content="Light" Tag="Light" />
+                </ComboBox>
+            </controls:SettingsCard>
+            <controls:SettingsCard Header="Button badges" Description="The small controller buttons drawn on the keys. Automatic shows the buttons of the controller that is typing.">
+                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
+                <ComboBox x:Name="KeyboardBadgesBox" Width="160" SelectionChanged="KeyboardLook_Changed">
+                    <ComboBoxItem Content="Automatic" Tag="Auto" />
+                    <ComboBoxItem Content="PlayStation" Tag="PlayStation" />
+                    <ComboBoxItem Content="Xbox" Tag="Xbox" />
+                </ComboBox>
+            </controls:SettingsCard>
+            <controls:SettingsCard Header="Open in any text field" Description="Show the keyboard by itself when a text box in any app gets focus while you are using the controller, and hide it again when you move off the text. Clicking a text box with the mouse doesn't open it. Everything is checked on this PC.">
+                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE70F;" /></controls:SettingsCard.HeaderIcon>
+                <ToggleSwitch x:Name="KeyboardAutoToggle" Toggled="KeyboardAuto_Toggled" />
             </controls:SettingsCard>
             <controls:SettingsCard Header="Look games up online"
                                    Description="When you add a game, suggest matches as you type and fill in its details and pictures; and find a backdrop for games that have none. DXO contacts Steam's store (and SteamGridDB and RAWG if you add keys below) only at those moments, and keeps the pictures on this PC.">

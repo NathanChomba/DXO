@@ -127,18 +127,25 @@ public struct DxoNav
     private byte _p0, _p1, _p2;
 }
 
-/// The on-screen keyboard as the engine reports it (ffi.rs DxoOsk, 12 bytes).
+/// The on-screen keyboard as the engine reports it (ffi.rs DxoOsk, 20 bytes).
 [StructLayout(LayoutKind.Sequential)]
 public struct DxoOsk
 {
     public byte Open;
-    public byte Layer;   // 0 lower case, 1 upper case, 2 symbols
+    public byte Layer;   // 0 lower case, 1 upper case, 2 symbols page 1, 3 symbols page 2
     public byte Shift;   // 0 off, 1 next letter only, 2 caps lock
     public byte Row;     // highlighted key: row...
     public byte Key;     // ...and index within that row
     public byte Owner;   // slot of the controller typing on it; 255 = closed
-    private byte _p0, _p1;
+    public byte Mods;    // Ctrl, Win, Alt: two bits each (bit 2n = next key only, bit 2n+1 = held)
+    public byte Flags;   // bit 0 docked, bit 1 R2 held (number hints live)
     public uint Presses; // goes up by one for every key typed
+    public float PosX, PosY; // floating panel: share of the free screen space, 0..1
+
+    public bool Docked => (Flags & 1) != 0;
+    public bool Numbers => (Flags & 2) != 0;
+    /// 0 off, 1 next key only, 2 held. m: 0 Ctrl, 1 Win, 2 Alt.
+    public int Mod(int m) => (Mods >> (2 * m)) & 3;
 }
 
 /// The quick menu as the engine reports it (ffi.rs DxoRadial, 12 bytes).
@@ -156,7 +163,7 @@ public struct DxoRadial
 internal static partial class DxoNative
 {
     private const string Dll = "dxo_core.dll";
-    public const uint ExpectedAbi = 13;
+    public const uint ExpectedAbi = 14;
 
     [LibraryImport(Dll)] public static partial uint dxo_abi_version();
 
@@ -198,6 +205,10 @@ internal static partial class DxoNative
     [LibraryImport(Dll)] public static partial void dxo_osk_click(IntPtr engine, byte row, byte key);
     [LibraryImport(Dll)] public static partial void dxo_set_osk_external(IntPtr engine, byte on);
     [LibraryImport(Dll)] public static partial byte dxo_take_osk_external_toggle(IntPtr engine);
+    // ---- keyboard docking + pad idle time (ABI 14) ----
+    [LibraryImport(Dll)] public static partial void dxo_osk_set_dock(IntPtr engine, byte docked, float x, float y);
+    [LibraryImport(Dll)] public static partial void dxo_osk_toggle_dock(IntPtr engine);
+    [LibraryImport(Dll)] public static partial uint dxo_pad_idle_ms(IntPtr engine);
 
     // ---- quick menu + editable chords (ABI 13) ----
     [LibraryImport(Dll)] public static partial byte dxo_get_radial(IntPtr engine, out DxoRadial radial);
@@ -337,7 +348,8 @@ public sealed unsafe class DxoEngine : IDisposable
 
     public bool OskOpen => GetOsk().Open != 0;
 
-    /// The keys of the layer on show: {"cols":11,"rows":[[{"label","col","span","kind"}]]}.
+    /// The keys of the layer on show:
+    /// {"cols":128,"rows":[[{"label","col","span","kind","id","alt","top"}]]}.
     public string OskLayoutJson => ReadString(DxoNative.dxo_osk_layout_json);
 
     /// Open or close the keyboard; the selected controller types on it.
@@ -358,6 +370,16 @@ public sealed unsafe class DxoEngine : IDisposable
 
     /// The engine wants Windows' keyboard opened or closed now.
     public bool TakeOskExternalToggle() => DxoNative.dxo_take_osk_external_toggle(_h) != 0;
+
+    /// Restore docked / floating and where the floating panel sits (0..1 each way).
+    public void SetOskDock(bool docked, double x, double y) =>
+        DxoNative.dxo_osk_set_dock(_h, (byte)(docked ? 1 : 0), (float)x, (float)y);
+
+    /// Dock or float the keyboard (its top-bar button).
+    public void ToggleOskDock() => DxoNative.dxo_osk_toggle_dock(_h);
+
+    /// Milliseconds since any controller was last used.
+    public uint PadIdleMs => DxoNative.dxo_pad_idle_ms(_h);
 
     // ---- quick menu ----
     public DxoRadial GetRadial()

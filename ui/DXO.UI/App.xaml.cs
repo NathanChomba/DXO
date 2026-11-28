@@ -105,6 +105,7 @@ public partial class App : Application
                 Engine.SetChords(Settings.SystemChords);
                 Engine.SetOskEnabled(Settings.OnScreenKeyboard);
                 Engine.SetOskExternal(Settings.UseWindowsKeyboard);
+                Engine.SetOskDock(Settings.KeyboardDocked, Settings.KeyboardPosX, Settings.KeyboardPosY);
                 // The player's own chords and quick-menu items (a bad save falls back to the defaults).
                 if (Settings.ChordsJson.Length > 0 && !Engine.SetChordsJson(Settings.ChordsJson)) Engine.SetChordsJson("");
                 if (Settings.QuickMenuJson.Length > 0) Engine.SetRadialItemsJson(Settings.QuickMenuJson);

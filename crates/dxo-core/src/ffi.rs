@@ -13,7 +13,7 @@ use std::ffi::{c_char, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 
-pub const DXO_ABI_VERSION: u32 = 13; // 13: milestone 7 (on-screen keyboard, quick menu, editable chords); 12: 0.3 profile fields (chords, stages, flick, light, triggers), features, fullscreen, test spin; earlier: 2: virtual-device controls, 3: profile editor, 4: motion, 5: diagnostics, 6: DS4 target + other pads, 7: multiple controllers, 8: per-controller settings, 9: controller navigation (raw nav), 10: system chords, 11: diag-active gate
+pub const DXO_ABI_VERSION: u32 = 14; // 14: milestone 11 keyboard (4 rows, Ctrl/Win/Alt, docking, pad idle time); 13: milestone 7 (on-screen keyboard, quick menu, editable chords); 12: 0.3 profile fields (chords, stages, flick, light, triggers), features, fullscreen, test spin; earlier: 2: virtual-device controls, 3: profile editor, 4: motion, 5: diagnostics, 6: DS4 target + other pads, 7: multiple controllers, 8: per-controller settings, 9: controller navigation (raw nav), 10: system chords, 11: diag-active gate
 
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
@@ -424,12 +424,13 @@ pub unsafe extern "C" fn dxo_set_diag_active(h: *mut Engine, on: u8) {
     })
 }
 
-/// The on-screen keyboard as the UI draws it (12 bytes). ABI 13.
+/// The on-screen keyboard as the UI draws it (20 bytes). ABI 14.
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DxoOsk {
     pub open: u8,
-    /// 0 lower case, 1 upper case, 2 symbols: fetch the layout again when it changes.
+    /// 0 lower case, 1 upper case, 2 symbols page 1, 3 symbols page 2:
+    /// fetch the layout again when it changes.
     pub layer: u8,
     /// 0 off, 1 next letter only, 2 caps lock.
     pub shift: u8,
@@ -438,9 +439,15 @@ pub struct DxoOsk {
     pub key: u8,
     /// Slot of the controller typing on it; 255 = closed.
     pub owner: u8,
-    pub _pad: [u8; 2],
+    /// Ctrl, Win, Alt: two bits each (bit 2n = next key only, bit 2n+1 = held).
+    pub mods: u8,
+    /// Bit 0: docked to the bottom edge. Bit 1: R2 held (the number hints are live).
+    pub flags: u8,
     /// Goes up by one for every key typed (flash the highlighted key).
     pub presses: u32,
+    /// Where the floating panel sits: share of the free screen space, 0..1.
+    pub pos_x: f32,
+    pub pos_y: f32,
 }
 
 /// Current state of the on-screen keyboard. Returns 1 while it is open. ABI 13.
@@ -456,16 +463,19 @@ pub unsafe extern "C" fn dxo_get_osk(h: *mut Engine, out: *mut DxoOsk) -> u8 {
             row: v.row,
             key: v.key,
             owner: e.osk_owner().map_or(255, |s| s as u8),
-            _pad: [0; 2],
+            mods: v.mods,
+            flags: v.docked as u8 | (v.numbers as u8) << 1,
             presses: v.presses,
+            pos_x: v.pos.0,
+            pos_y: v.pos.1,
         };
         v.open as u8
     })
 }
 
 /// The keys of the layer on show, as JSON:
-/// `{"cols":11,"rows":[[{"label":"q","col":0,"span":1,"kind":"char"},...],...]}`.
-/// Same two-call buffer pattern as the other string getters. ABI 13.
+/// `{"cols":128,"rows":[[{"label":"q","col":14,"span":10,"kind":"char","id":"","alt":"1","top":""},...],...]}`.
+/// Same two-call buffer pattern as the other string getters. ABI 13 (fields: 14).
 #[no_mangle]
 pub unsafe extern "C" fn dxo_osk_layout_json(h: *mut Engine, buf: *mut u8, len: usize) -> usize {
     guard(0, || copy_str(engine(h).map(|e| e.osk_layout_json()).unwrap_or_default(), buf, len))
@@ -520,6 +530,32 @@ pub unsafe extern "C" fn dxo_osk_click(h: *mut Engine, row: u8, key: u8) {
             e.osk_click(row, key);
         }
     })
+}
+
+/// Restore the keyboard's dock state and floating position (0..1). ABI 14.
+#[no_mangle]
+pub unsafe extern "C" fn dxo_osk_set_dock(h: *mut Engine, docked: u8, x: f32, y: f32) {
+    guard((), || {
+        if let Some(e) = engine(h) {
+            e.set_osk_dock(docked != 0, x, y);
+        }
+    })
+}
+
+/// Dock or float the keyboard (its top-bar button). ABI 14.
+#[no_mangle]
+pub unsafe extern "C" fn dxo_osk_toggle_dock(h: *mut Engine) {
+    guard((), || {
+        if let Some(e) = engine(h) {
+            e.osk_toggle_dock();
+        }
+    })
+}
+
+/// Milliseconds since any controller was last used (capped at u32::MAX). ABI 14.
+#[no_mangle]
+pub unsafe extern "C" fn dxo_pad_idle_ms(h: *mut Engine) -> u32 {
+    guard(u32::MAX, || engine(h).map_or(u32::MAX, |e| e.pad_idle_ms().min(u32::MAX as u64) as u32))
 }
 
 /// Settings: PS + Options opens Windows' own gamepad keyboard for a
@@ -953,7 +989,7 @@ mod tests {
         assert_eq!(std::mem::size_of::<DxoMotion>(), 32);
         assert_eq!(std::mem::size_of::<DxoTiming>(), 32);
         assert_eq!(std::mem::size_of::<DxoPadInfo>(), 192);
-        assert_eq!(std::mem::size_of::<DxoOsk>(), 12);
+        assert_eq!(std::mem::size_of::<DxoOsk>(), 20);
         assert_eq!(std::mem::size_of::<DxoRadial>(), 12);
     }
 }
