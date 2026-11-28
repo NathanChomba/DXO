@@ -84,15 +84,16 @@ public sealed class OnScreenKeyboard
             if (menu && !_menuShown)
             {
                 _menu ??= new RadialOverlay();
+                _menu.ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, KindOf(engine, r.Owner));
                 _menu.Update(r, engine);
                 _menu.Place(App.Settings.KeyboardScale);
-                _menu.ShowNoActivate();
+                _menu.ShowMenu();
                 _menuShown = true;
             }
             else if (!menu && _menuShown)
             {
                 _menu?.Update(r, engine); // one last paint so the next opening starts clean
-                _menu?.HideOverlay();
+                _menu?.HideMenu();
                 _menuShown = false;
             }
             else if (menu) _menu?.Update(r, engine);

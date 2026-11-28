@@ -68,8 +68,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <!-- how the ring will look: first item on top, then clockwise -->
-                        <Canvas x:Name="RingPreview" Width="220" Height="220" />
+                        <!-- how the wheel will look: first item on top, then clockwise -->
+                        <Canvas x:Name="RingPreview" Width="260" Height="260" />
                         <StackPanel Grid.Column="1" Spacing="8">
                             <TextBlock x:Name="MenuChordText" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource DxoCaption}" TextWrapping="Wrap"

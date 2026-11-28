@@ -1,74 +1,146 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using Microsoft.UI;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Text;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Shapes;
+using Windows.Graphics;
 using DXO.UI.Native;
 
 namespace DXO.UI.Overlay;
 
-/// The quick menu: a ring of actions in the middle of the screen. As with
-/// the keyboard, the engine owns it (crates/dxo-core/src/radial.rs) and this
-/// window only draws which items there are and which one is pointed at.
+/// The quick menu: a wheel of actions over the whole screen. As with the
+/// keyboard, the engine owns it (crates/dxo-core/src/radial.rs) and this
+/// window only draws it: which items there are, which one is pointed at, and
+/// where the stick is.
+///
+/// The window covers the screen the game is on and is see-through: the game
+/// shows behind a soft blur and a dark vignette (no blur when Windows'
+/// transparency effects are off). Windows does the blur itself, so it costs
+/// DXO nothing per frame. Like every overlay it cannot appear over an
+/// exclusive-fullscreen game.
 public sealed class RadialOverlay : OverlayWindow
 {
-    private const double Design = 660, Ring = 240, PillHeight = 50;
+    /// The wheel is laid out on a 1920 x 1080 page, like the mockup, then scaled to the screen.
+    private const double PageW = 1920, PageH = 1080, WheelScale = 0.95;
+    private static readonly TimeSpan OpenTime = TimeSpan.FromMilliseconds(110), CloseTime = TimeSpan.FromMilliseconds(80);
 
-    private readonly Canvas _canvas = new() { Width = Design, Height = Design };
-    private readonly TextBlock _centre;
-    private readonly List<(Border Box, TextBlock Text, string Label)> _items = new();
-    private readonly SolidColorBrush _itemBrush, _highlightBrush, _flashBrush, _textBrush, _darkTextBrush;
+    private readonly Grid _root = new();
+    private readonly Rectangle _vignette = new();
+    private readonly Canvas _page = new() { Width = PageW, Height = PageH };
+    private readonly Viewbox _view;
+    private readonly CompositeTransform _zoom = new();
+    private RadialArt? _art;
+    private TextBlock? _cardCount, _cardTitle, _cardDesc;
+    private Storyboard? _anim;
+
+    private OverlayPalette _p = OverlayTheme.Dark();
+    private string _themeName = "", _badgeSetting = "";
+    private BadgeStyle _badges;
+    private readonly List<(string Label, string Type)> _items = new();
 
     private uint _rev;
-    private bool _built;
-    private (int Selected, bool Flash) _painted = (-2, false);
+    private bool _built, _showing;
+    private int _painted = -2;
+    private bool _paintedFlash;
     private uint _fired;
     private DateTime _flashUntil;
 
     public RadialOverlay()
     {
         Title = "DXO quick menu";
-        _itemBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x25, 0x25, 0x25));
-        _highlightBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFF, 0xFF, 0xFF));
-        _flashBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE6, 0xE6, 0xE6));
-        _textBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE8, 0xE8, 0xE8));
-        _darkTextBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x08, 0x08, 0x08));
-        var muted = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x8A, 0x8A, 0x8A));
+        SetRoundCorners(false); // it covers the whole screen
 
-        // What the stick is pointing at, in the middle of the ring.
-        _centre = new TextBlock
-        {
-            FontSize = 24,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = _textBrush,
-            TextAlignment = TextAlignment.Center,
-            TextWrapping = TextWrapping.Wrap,
-            Width = 260,
-        };
-        Canvas.SetLeft(_centre, (Design - 260) / 2);
-        Canvas.SetTop(_centre, Design / 2 - 34);
-        _canvas.Children.Add(_centre);
+        // See-through window: the game shows behind, blurred by Windows when
+        // transparency effects are on.
+        bool blur = EffectsOn();
+        if (blur) EnableHostBackdrop(Hwnd);
+        SystemBackdrop = new SeeThroughBackdrop(blur);
 
-        var hint = new TextBlock
-        {
-            Text = "Point with a stick and let go, or press ✕      ○  Close",
-            FontSize = 14,
-            Foreground = muted,
-            TextAlignment = TextAlignment.Center,
-            Width = 360,
-        };
-        Canvas.SetLeft(hint, (Design - 360) / 2);
-        Canvas.SetTop(hint, Design / 2 + 34);
-        _canvas.Children.Add(hint);
-
-        var root = new Grid { Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x08, 0x08, 0x08)) };
-        root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = _canvas });
-        Content = root;
+        _page.RenderTransform = new CompositeTransform { CenterX = PageW / 2, CenterY = PageH / 2 };
+        _view = new Viewbox { Stretch = Stretch.Uniform, Child = _page, RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5), RenderTransform = _zoom };
+        _root.Children.Add(_vignette);
+        _root.Children.Add(_view);
+        Content = _root;
+        ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, 0);
     }
 
-    /// Size (1.0 = 100%, the keyboard's size setting) and position: screen centre.
-    public void Place(double scale) => PlaceCentre(0.5 * Math.Clamp(scale, 0.5, 1.6));
+    /// Colours and badges, the same as the keyboard's (Settings, and the kind
+    /// of controller driving the menu when badges are on Auto).
+    public void ApplyTheme(string theme, string badges, byte padKind)
+    {
+        var style = OverlayTheme.StyleFor(padKind, badges);
+        if (theme == _themeName && badges == _badgeSetting && style == _badges) return;
+        _themeName = theme;
+        _badgeSetting = badges;
+        _badges = style;
+        _p = OverlayTheme.For(theme);
+
+        // Vignette: the panel colour, lighter in the middle, darker at the edges.
+        var edge = _p.IsLight ? Windows.UI.Color.FromArgb(0, 0xEB, 0xEB, 0xEB) : Windows.UI.Color.FromArgb(0, 0x08, 0x08, 0x08);
+        var v = new RadialGradientBrush { Center = new(0.5, 0.5), GradientOrigin = new(0.5, 0.5), RadiusX = 0.72, RadiusY = 0.72 };
+        v.GradientStops.Add(new GradientStop { Offset = 0, Color = Windows.UI.Color.FromArgb(_p.IsLight ? (byte)0x59 : (byte)0x73, edge.R, edge.G, edge.B) });
+        v.GradientStops.Add(new GradientStop { Offset = 1, Color = Windows.UI.Color.FromArgb(_p.IsLight ? (byte)0x99 : (byte)0xBF, edge.R, edge.G, edge.B) });
+        _vignette.Fill = v;
+        _built = false; // redraw the wheel in the new colours
+    }
+
+    /// Cover the screen the game is on. `scale` is the keyboard's size setting
+    /// (1.0 = 100%), which sizes the wheel too.
+    public void Place(double scale)
+    {
+        IntPtr fg = GetForegroundWindow();
+        var id = Win32Interop.GetWindowIdFromWindow(fg != IntPtr.Zero ? fg : Hwnd);
+        RectInt32 b = DisplayArea.GetFromWindowId(id, DisplayAreaFallback.Primary).OuterBounds;
+        AppWindow.MoveAndResize(b);
+        _zoom.ScaleX = _zoom.ScaleY = Math.Clamp(scale, 0.6, 1.3);
+    }
+
+    /// Show it with a quick grow-and-fade (110 ms).
+    public void ShowMenu()
+    {
+        _showing = true;
+        Animate(from: 0, to: 1, fromScale: 0.95, OpenTime, new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 7 }, null);
+        ShowNoActivate();
+    }
+
+    /// Fade it out (80 ms), then hide the window.
+    public void HideMenu()
+    {
+        _showing = false;
+        Animate(from: null, to: 0, fromScale: null, CloseTime, new QuadraticEase { EasingMode = EasingMode.EaseIn }, () =>
+        {
+            if (!_showing) HideOverlay();
+        });
+    }
+
+    private void Animate(double? from, double to, double? fromScale, TimeSpan time, EasingFunctionBase ease, Action? done)
+    {
+        _anim?.Stop();
+        var sb = new Storyboard();
+        void Add(DependencyObject target, string prop, double? f, double t)
+        {
+            var a = new DoubleAnimation { From = f, To = t, Duration = time, EasingFunction = ease };
+            Storyboard.SetTarget(a, target);
+            Storyboard.SetTargetProperty(a, prop);
+            sb.Children.Add(a);
+        }
+        Add(_root, "Opacity", from, to);
+        double scaleTo = to > 0 ? 1 : 0.97;
+        var turn = (CompositeTransform)_page.RenderTransform;
+        Add(turn, "ScaleX", fromScale, scaleTo);
+        Add(turn, "ScaleY", fromScale, scaleTo);
+        if (done is not null) sb.Completed += (_, _) => done();
+        _anim = sb;
+        sb.Begin();
+    }
 
     public void Update(DxoRadial r, DxoEngine engine)
     {
@@ -78,67 +150,165 @@ public sealed class RadialOverlay : OverlayWindow
             _rev = r.Rev;
             _built = true;
         }
+        if (_art is null) return;
         var now = DateTime.UtcNow;
         if (r.Fired != _fired)
         {
             _fired = r.Fired;
-            _flashUntil = now.AddMilliseconds(120);
+            _flashUntil = now + OverlayTheme.FlashTime;
         }
-        int selected = r.Selected == 255 ? -1 : r.Selected;
-        var state = (Selected: selected, Flash: now < _flashUntil);
-        if (state == _painted) return;
-        _painted = state;
-
-        for (int i = 0; i < _items.Count; i++)
+        int selected = r.Selected == 255 || r.Selected >= _art.Count ? -1 : r.Selected;
+        bool flash = now < _flashUntil;
+        if (selected != _painted || flash != _paintedFlash)
         {
-            bool on = i == selected;
-            _items[i].Box.Background = on ? (state.Flash ? _flashBrush : _highlightBrush) : _itemBrush;
-            _items[i].Text.Foreground = on ? _darkTextBrush : _textBrush;
+            _painted = selected;
+            _paintedFlash = flash;
+            _art.Select(selected, flash);
+            var (label, desc) = _art.Describe(selected);
+            if (_cardCount is not null) _cardCount.Text = selected >= 0 ? $"{selected + 1} / {_art.Count}" : $"{_art.Count} items";
+            if (_cardTitle is not null) _cardTitle.Text = selected >= 0 ? label : "Quick menu";
+            if (_cardDesc is not null) _cardDesc.Text = selected >= 0 ? desc + "." : "Point with a stick, or step with the D-pad.";
         }
-        _centre.Text = selected >= 0 && selected < _items.Count ? _items[selected].Label : "Quick menu";
+        _art.Point(r.Angle >= 0 ? r.Angle : null);
     }
 
-    /// Lay the items out round the ring: the first at the top, then clockwise.
+    /// Draw the wheel and the side card for the engine's items.
     private void Build(string json)
     {
-        foreach (var it in _items) _canvas.Children.Remove(it.Box);
         _items.Clear();
-        _painted = (-2, false);
-        if (string.IsNullOrEmpty(json)) return;
-
-        using var doc = JsonDocument.Parse(json);
-        var items = doc.RootElement.GetProperty("items");
-        int n = items.GetArrayLength();
-        if (n == 0) return;
-        double width = n > 8 ? 120 : 156;
-        int i = 0;
-        foreach (var item in items.EnumerateArray())
+        _painted = -2;
+        if (!string.IsNullOrEmpty(json))
         {
-            string label = item.GetProperty("label").GetString() ?? "";
-            var text = new TextBlock
-            {
-                Text = label,
-                FontSize = n > 8 ? 13 : 15,
-                Foreground = _textBrush,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(8, 0, 8, 0),
-            };
-            var box = new Border
-            {
-                Width = width,
-                Height = PillHeight,
-                CornerRadius = new CornerRadius(PillHeight / 2),
-                Background = _itemBrush,
-                Child = text,
-            };
-            double angle = 2 * Math.PI * i / n; // clockwise from the top
-            Canvas.SetLeft(box, Design / 2 + Ring * Math.Sin(angle) - width / 2);
-            Canvas.SetTop(box, Design / 2 - Ring * Math.Cos(angle) - PillHeight / 2);
-            _canvas.Children.Add(box);
-            _items.Add((box, text, label));
-            i++;
+            using var doc = JsonDocument.Parse(json);
+            foreach (var item in doc.RootElement.GetProperty("items").EnumerateArray())
+                _items.Add((item.GetProperty("label").GetString() ?? "", item.TryGetProperty("type", out var t) ? t.GetString() ?? "" : ""));
+        }
+
+        _page.Children.Clear();
+
+        _art = new RadialArt(_p, _items, _badges);
+        _art.Root.RenderTransform = new ScaleTransform { ScaleX = WheelScale, ScaleY = WheelScale, CenterX = RadialArt.C, CenterY = RadialArt.C };
+        Canvas.SetLeft(_art.Root, PageW / 2 - RadialArt.C);
+        Canvas.SetTop(_art.Root, PageH / 2 - RadialArt.C);
+        _page.Children.Add(_art.Root);
+        _page.Children.Add(BuildCard());
+    }
+
+    /// The card to the right of the wheel: n / count, the item, what it does,
+    /// and the other prompts. Same panel, type and badges as the keyboard.
+    private Border BuildCard()
+    {
+        var stack = new StackPanel { Spacing = 6 };
+        _cardCount = Left(RadialArt.Text("", 20, FontWeights.Medium, _p.Muted));
+        _cardTitle = Left(RadialArt.Text("", 30, FontWeights.SemiBold, _p.Text));
+        _cardDesc = Left(RadialArt.Text("", 20, FontWeights.Normal, _p.Muted));
+        _cardDesc.TextWrapping = TextWrapping.Wrap;
+        stack.Children.Add(_cardCount);
+        stack.Children.Add(_cardTitle);
+        stack.Children.Add(_cardDesc);
+        stack.Children.Add(new Border { Height = 1, Background = _p.Edge, Margin = new Thickness(0, 10, 0, 8) });
+        var prompts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22 };
+        prompts.Children.Add(Row(OverlayTheme.Badge(PadButton.East, _badges, _p), "Close"));
+        prompts.Children.Add(Row(RadialArt.StepBadge(_p), "Step"));
+        stack.Children.Add(prompts);
+
+        var card = new Border
+        {
+            Width = 360,
+            Padding = new Thickness(24, 20, 24, 20),
+            CornerRadius = new CornerRadius(10),
+            Background = _p.Panel,
+            Opacity = 0.92,
+            Child = stack,
+        };
+        Canvas.SetLeft(card, 1440);
+        Canvas.SetTop(card, 470);
+        return card;
+    }
+
+    private StackPanel Row(FrameworkElement badge, string label)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        badge.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(badge);
+        row.Children.Add(new TextBlock { Text = label, FontFamily = OverlayTheme.Font, FontSize = 18, Foreground = _p.Text, VerticalAlignment = VerticalAlignment.Center });
+        return row;
+    }
+
+    private static TextBlock Left(TextBlock t)
+    {
+        t.TextAlignment = TextAlignment.Left;
+        return t;
+    }
+
+    // ---- see-through window with Windows' own blur ----
+
+    private static bool EffectsOn()
+    {
+        try { return new Windows.UI.ViewManagement.UISettings().AdvancedEffectsEnabled; }
+        catch { return false; }
+    }
+
+    private static void EnableHostBackdrop(IntPtr hwnd)
+    {
+        int on = 1;
+        DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, ref on, sizeof(int));
+    }
+
+    /// The window's backdrop: Windows' blur of what is behind it, or nothing
+    /// at all. Either way the window itself is transparent, so the vignette
+    /// and the wheel are all that is drawn on top of the game.
+    private sealed class SeeThroughBackdrop : SystemBackdrop
+    {
+        private readonly bool _blur;
+        private Windows.UI.Composition.Compositor? _compositor;
+
+        public SeeThroughBackdrop(bool blur) => _blur = blur;
+
+        protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop target, XamlRoot root)
+        {
+            base.OnTargetConnected(target, root);
+            SystemDispatcher.Ensure();
+            _compositor ??= new Windows.UI.Composition.Compositor();
+            target.SystemBackdrop = _blur
+                ? _compositor.CreateHostBackdropBrush()
+                : _compositor.CreateColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        }
+
+        protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop target)
+        {
+            target.SystemBackdrop = null;
+            base.OnTargetDisconnected(target);
         }
     }
+
+    /// Windows.UI.Composition needs a Windows.System dispatcher queue on the thread.
+    private static class SystemDispatcher
+    {
+        private static object? _controller;
+
+        public static void Ensure()
+        {
+            if (Windows.System.DispatcherQueue.GetForCurrentThread() is not null || _controller is not null) return;
+            var options = new DispatcherQueueOptions { dwSize = Marshal.SizeOf<DispatcherQueueOptions>(), threadType = 2, apartmentType = 2 };
+            if (CreateDispatcherQueueController(options, out IntPtr controller) == 0) _controller = controller;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct DispatcherQueueOptions
+        {
+            public int dwSize;
+            public int threadType;    // DQTYPE_THREAD_CURRENT
+            public int apartmentType; // DQTAT_COM_STA
+        }
+
+        [DllImport("CoreMessaging.dll")]
+        private static extern int CreateDispatcherQueueController(DispatcherQueueOptions options, out IntPtr controller);
+    }
+
+    // ---- Win32 ----
+
+    private const int DWMWA_USE_HOSTBACKDROPBRUSH = 17;
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 }

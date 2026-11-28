@@ -51,7 +51,7 @@ pub fn default_items() -> Vec<RadialItem> {
     .collect()
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct RadialView {
     pub open: bool,
     /// Pointed-at item; 255 = none.
@@ -61,6 +61,10 @@ pub struct RadialView {
     pub rev: u32,
     /// Goes up every time an item is carried out (flash it).
     pub fired: u32,
+    /// Where the pointing stick is, in turns clockwise from straight up
+    /// (0..1), so the hub pointer can follow it smoothly; negative while no
+    /// stick is pushed. The highlight still snaps to `selected`.
+    pub angle: f32,
 }
 
 #[derive(Debug)]
@@ -75,6 +79,8 @@ pub struct Radial {
     step_next: Option<Instant>,
     rev: u32,
     fired: u32,
+    /// Live stick angle in turns, if a stick is pushed past POINT_OFF.
+    angle: Option<f32>,
 }
 
 impl Default for Radial {
@@ -89,6 +95,7 @@ impl Default for Radial {
             step_next: None,
             rev: 1,
             fired: 0,
+            angle: None,
         }
     }
 }
@@ -128,12 +135,14 @@ impl Radial {
         self.prev = u32::MAX; // buttons held right now wait for a release
         self.step_dir = 0;
         self.step_next = None;
+        self.angle = None;
     }
 
     pub fn close(&mut self) {
         self.open = false;
         self.selected = None;
         self.by_stick = false;
+        self.angle = None;
     }
 
     pub fn view(&self) -> RadialView {
@@ -143,6 +152,7 @@ impl Radial {
             count: self.items.len() as u8,
             rev: self.rev,
             fired: self.fired,
+            angle: self.angle.unwrap_or(-1.0),
         }
     }
 
@@ -181,9 +191,10 @@ impl Radial {
         // ---- sticks: whichever is pushed further points ----
         let (lm, rm) = (raw.lx.hypot(raw.ly), raw.rx.hypot(raw.ry));
         let (x, y, mag) = if rm > lm { (raw.rx, raw.ry, rm) } else { (raw.lx, raw.ly, lm) };
+        // Angle clockwise from straight up, in turns; item 0 is centred on the top.
+        let turns = (x.atan2(y) / std::f32::consts::TAU).rem_euclid(1.0);
+        self.angle = (mag >= POINT_OFF).then_some(turns);
         if mag >= POINT_ON {
-            // Angle clockwise from straight up, in turns; item 0 is centred on the top.
-            let turns = (x.atan2(y) / std::f32::consts::TAU).rem_euclid(1.0);
             self.selected = Some(((turns * n as f32 + 0.5) as usize) % n);
             self.by_stick = true;
         } else if mag < POINT_OFF && self.by_stick {
@@ -285,6 +296,19 @@ mod tests {
         assert_eq!(r.view().selected, 6);
         r.step(&stick(-0.1, 1.0), t);
         assert_eq!(r.view().selected, 0, "just left of the top is still the first item");
+    }
+
+    #[test]
+    fn angle_follows_the_stick() {
+        let (mut r, t) = open();
+        assert!(r.view().angle < 0.0, "no stick, no angle");
+        r.step(&stick(1.0, 0.0), t);
+        assert!((r.view().angle - 0.25).abs() < 1e-4, "right = a quarter turn");
+        r.step(&stick(0.35, 0.0), t);
+        assert!((r.view().angle - 0.25).abs() < 1e-4, "easing off still tracks");
+        assert_eq!(r.view().selected, 2);
+        r.step(&PadState::default(), t);
+        assert!(r.view().angle < 0.0);
     }
 
     #[test]

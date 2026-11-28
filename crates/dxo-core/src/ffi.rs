@@ -13,7 +13,7 @@ use std::ffi::{c_char, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 
-pub const DXO_ABI_VERSION: u32 = 14; // 14: milestone 11 keyboard (4 rows, Ctrl/Win/Alt, docking, pad idle time); 13: milestone 7 (on-screen keyboard, quick menu, editable chords); 12: 0.3 profile fields (chords, stages, flick, light, triggers), features, fullscreen, test spin; earlier: 2: virtual-device controls, 3: profile editor, 4: motion, 5: diagnostics, 6: DS4 target + other pads, 7: multiple controllers, 8: per-controller settings, 9: controller navigation (raw nav), 10: system chords, 11: diag-active gate
+pub const DXO_ABI_VERSION: u32 = 15; // 15: quick-menu stick angle (DxoRadial 16 bytes); 14: milestone 11 keyboard (4 rows, Ctrl/Win/Alt, docking, pad idle time); 13: milestone 7 (on-screen keyboard, quick menu, editable chords); 12: 0.3 profile fields (chords, stages, flick, light, triggers), features, fullscreen, test spin; earlier: 2: virtual-device controls, 3: profile editor, 4: motion, 5: diagnostics, 6: DS4 target + other pads, 7: multiple controllers, 8: per-controller settings, 9: controller navigation (raw nav), 10: system chords, 11: diag-active gate
 
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
@@ -575,7 +575,7 @@ pub unsafe extern "C" fn dxo_take_osk_external_toggle(h: *mut Engine) -> u8 {
     guard(0, || engine(h).map_or(0, |e| e.take_osk_external_toggle() as u8))
 }
 
-/// The quick menu as the UI draws it (12 bytes). ABI 13.
+/// The quick menu as the UI draws it (16 bytes). ABI 13; `angle` ABI 15.
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DxoRadial {
@@ -589,6 +589,8 @@ pub struct DxoRadial {
     pub rev: u32,
     /// Goes up each time an item is carried out.
     pub fired: u32,
+    /// Live stick angle in turns clockwise from up (0..1); negative = no stick.
+    pub angle: f32,
 }
 
 /// Current state of the quick menu. Returns 1 while it is open. ABI 13.
@@ -604,6 +606,7 @@ pub unsafe extern "C" fn dxo_get_radial(h: *mut Engine, out: *mut DxoRadial) -> 
             owner: e.radial_owner().map_or(255, |s| s as u8),
             rev: v.rev,
             fired: v.fired,
+            angle: v.angle,
         };
         v.open as u8
     })
@@ -990,6 +993,6 @@ mod tests {
         assert_eq!(std::mem::size_of::<DxoTiming>(), 32);
         assert_eq!(std::mem::size_of::<DxoPadInfo>(), 192);
         assert_eq!(std::mem::size_of::<DxoOsk>(), 20);
-        assert_eq!(std::mem::size_of::<DxoRadial>(), 12);
+        assert_eq!(std::mem::size_of::<DxoRadial>(), 16);
     }
 }

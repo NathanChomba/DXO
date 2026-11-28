@@ -288,39 +288,24 @@ public sealed partial class ChordsPage : Page
     }
     // ================= quick menu: preview =================
 
-    /// The ring as it will appear: a label per item, the first at the top, then clockwise.
+    /// The wheel as it will appear, drawn by the same code as the overlay:
+    /// the first item at the top (highlighted), the rest clockwise. With no
+    /// items of its own the menu is DXO's, so that is what it shows.
     private void DrawRing()
     {
         RingPreview.Children.Clear();
-        const double C = 110, R = 82;
-        var line = (Brush)Application.Current.Resources["DxoStroke"];
-        var ring = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 2 * R + 40, Height = 2 * R + 40, Stroke = line, StrokeThickness = 1 };
-        Canvas.SetLeft(ring, C - R - 20); Canvas.SetTop(ring, C - R - 20);
-        RingPreview.Children.Add(ring);
-        var hub = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 36, Height = 36, Stroke = line, StrokeThickness = 1 };
-        Canvas.SetLeft(hub, C - 18); Canvas.SetTop(hub, C - 18);
-        RingPreview.Children.Add(hub);
-        int n = _menu.Count;
-        if (n == 0)
-        {
-            var empty = new TextBlock { Text = "DXO's menu", Width = 120, TextAlignment = TextAlignment.Center, Style = (Style)Application.Current.Resources["DxoCaption"] };
-            Canvas.SetLeft(empty, C - 60); Canvas.SetTop(empty, C + 26);
-            RingPreview.Children.Add(empty);
-            return;
-        }
-        for (int i = 0; i < n; i++)
-        {
-            double a = -Math.PI / 2 + i * 2 * Math.PI / n;
-            var t = new TextBlock
-            {
-                Text = _menu[i].Label.Length > 0 ? _menu[i].Label : "(no name)",
-                Width = 74, TextAlignment = TextAlignment.Center, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
-                Foreground = (Brush)Application.Current.Resources[i == 0 ? "DxoWhite" : "DxoTextSecondary"],
-            };
-            Canvas.SetLeft(t, C + R * Math.Cos(a) - 37);
-            Canvas.SetTop(t, C + R * Math.Sin(a) - 8);
-            RingPreview.Children.Add(t);
-        }
+        var items = _menu
+            .Where(m => m.Label.Trim().Length > 0 && m.Action.Type is not ("none" or "radial_menu"))
+            .Take(12)
+            .Select(m => (m.Label, m.Action.Type))
+            .ToList();
+        if (items.Count == 0) items = DXO.UI.Overlay.RadialArt.Defaults.ToList();
+        var palette = DXO.UI.Overlay.OverlayTheme.For(App.Settings.KeyboardTheme);
+        var badges = DXO.UI.Overlay.OverlayTheme.StyleFor(0, App.Settings.KeyboardBadges == "Xbox" ? "Xbox" : "PlayStation");
+        var art = new DXO.UI.Overlay.RadialArt(palette, items, badges);
+        art.Select(0, false);
+        art.Point(null);
+        RingPreview.Children.Add(new Viewbox { Width = RingPreview.Width, Height = RingPreview.Height, Child = art.Root });
     }
     // ================= quick menu =================
 

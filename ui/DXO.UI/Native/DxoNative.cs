@@ -148,7 +148,7 @@ public struct DxoOsk
     public int Mod(int m) => (Mods >> (2 * m)) & 3;
 }
 
-/// The quick menu as the engine reports it (ffi.rs DxoRadial, 12 bytes).
+/// The quick menu as the engine reports it (ffi.rs DxoRadial, 16 bytes).
 [StructLayout(LayoutKind.Sequential)]
 public struct DxoRadial
 {
@@ -158,12 +158,13 @@ public struct DxoRadial
     public byte Owner;    // slot of the controller driving it; 255 = closed
     public uint Rev;      // changes when the items change
     public uint Fired;    // goes up each time an item is carried out
+    public float Angle;   // live stick angle, turns clockwise from up (0..1); negative = no stick
 }
 
 internal static partial class DxoNative
 {
     private const string Dll = "dxo_core.dll";
-    public const uint ExpectedAbi = 14;
+    public const uint ExpectedAbi = 15;
 
     [LibraryImport(Dll)] public static partial uint dxo_abi_version();
 
