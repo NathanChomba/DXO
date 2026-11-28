@@ -21,11 +21,10 @@ namespace DXO.UI.Overlay;
 /// window only draws it: which items there are, which one is pointed at, and
 /// where the stick is.
 ///
-/// The window covers the screen the game is on and is see-through: the game
-/// shows behind a soft blur and a dark vignette (no blur when Windows'
-/// transparency effects are off). Windows does the blur itself, so it costs
-/// DXO nothing per frame. Like every overlay it cannot appear over an
-/// exclusive-fullscreen game.
+/// The window covers the screen the game is on but is fully see-through:
+/// the game stays clear and only a soft shadow sits right behind the wheel
+/// so it reads over bright scenes. Like every overlay it cannot appear over
+/// an exclusive-fullscreen game.
 public sealed class RadialOverlay : OverlayWindow
 {
     /// The wheel is laid out on a 1920 x 1080 page, like the mockup, then scaled to the screen.
@@ -33,7 +32,6 @@ public sealed class RadialOverlay : OverlayWindow
     private static readonly TimeSpan OpenTime = TimeSpan.FromMilliseconds(110), CloseTime = TimeSpan.FromMilliseconds(80);
 
     private readonly Grid _root = new();
-    private readonly Rectangle _vignette = new();
     private readonly Canvas _page = new() { Width = PageW, Height = PageH };
     private readonly Viewbox _view;
     private readonly CompositeTransform _zoom = new();
@@ -58,15 +56,12 @@ public sealed class RadialOverlay : OverlayWindow
         Title = "DXO quick menu";
         SetRoundCorners(false); // it covers the whole screen
 
-        // See-through window: the game shows behind, blurred by Windows when
-        // transparency effects are on.
-        bool blur = EffectsOn();
-        if (blur) EnableHostBackdrop(Hwnd);
-        SystemBackdrop = new SeeThroughBackdrop(blur);
+        // See-through window: the game shows behind, untouched. (A full-screen
+        // blur and dim hid too much of the game, so there is none.)
+        SystemBackdrop = new SeeThroughBackdrop(blur: false);
 
         _page.RenderTransform = new CompositeTransform { CenterX = PageW / 2, CenterY = PageH / 2 };
         _view = new Viewbox { Stretch = Stretch.Uniform, Child = _page, RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5), RenderTransform = _zoom };
-        _root.Children.Add(_vignette);
         _root.Children.Add(_view);
         Content = _root;
         ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, 0);
@@ -83,12 +78,6 @@ public sealed class RadialOverlay : OverlayWindow
         _badges = style;
         _p = OverlayTheme.For(theme);
 
-        // Vignette: the panel colour, lighter in the middle, darker at the edges.
-        var edge = _p.IsLight ? Windows.UI.Color.FromArgb(0, 0xEB, 0xEB, 0xEB) : Windows.UI.Color.FromArgb(0, 0x08, 0x08, 0x08);
-        var v = new RadialGradientBrush { Center = new(0.5, 0.5), GradientOrigin = new(0.5, 0.5), RadiusX = 0.72, RadiusY = 0.72 };
-        v.GradientStops.Add(new GradientStop { Offset = 0, Color = Windows.UI.Color.FromArgb(_p.IsLight ? (byte)0x59 : (byte)0x73, edge.R, edge.G, edge.B) });
-        v.GradientStops.Add(new GradientStop { Offset = 1, Color = Windows.UI.Color.FromArgb(_p.IsLight ? (byte)0x99 : (byte)0xBF, edge.R, edge.G, edge.B) });
-        _vignette.Fill = v;
         _built = false; // redraw the wheel in the new colours
     }
 
@@ -185,6 +174,7 @@ public sealed class RadialOverlay : OverlayWindow
         }
 
         _page.Children.Clear();
+        _page.Children.Add(Halo());
 
         _art = new RadialArt(_p, _items, _badges);
         _art.Root.RenderTransform = new ScaleTransform { ScaleX = WheelScale, ScaleY = WheelScale, CenterX = RadialArt.C, CenterY = RadialArt.C };
@@ -192,6 +182,25 @@ public sealed class RadialOverlay : OverlayWindow
         Canvas.SetTop(_art.Root, PageH / 2 - RadialArt.C);
         _page.Children.Add(_art.Root);
         _page.Children.Add(BuildCard());
+    }
+
+    /// A soft shadow just behind the wheel, fading to nothing a little past
+    /// its edge, so the wheel reads over bright scenes while the rest of the
+    /// game stays clear. Light theme: a soft light halo instead.
+    private Ellipse Halo()
+    {
+        const double size = 1260;
+        var c = _p.IsLight ? Windows.UI.Color.FromArgb(0, 0xEB, 0xEB, 0xEB) : Windows.UI.Color.FromArgb(0, 0x08, 0x08, 0x08);
+        Windows.UI.Color A(byte a) => Windows.UI.Color.FromArgb(a, c.R, c.G, c.B);
+        var g = new RadialGradientBrush { Center = new(0.5, 0.5), GradientOrigin = new(0.5, 0.5), RadiusX = 0.5, RadiusY = 0.5 };
+        g.GradientStops.Add(new GradientStop { Offset = 0, Color = A(0x66) });
+        g.GradientStops.Add(new GradientStop { Offset = 0.66, Color = A(0x4D) });
+        g.GradientStops.Add(new GradientStop { Offset = 0.82, Color = A(0x1A) });
+        g.GradientStops.Add(new GradientStop { Offset = 1, Color = A(0) });
+        var e = new Ellipse { Width = size, Height = size, Fill = g, IsHitTestVisible = false };
+        Canvas.SetLeft(e, PageW / 2 - size / 2);
+        Canvas.SetTop(e, PageH / 2 - size / 2);
+        return e;
     }
 
     /// The card to the right of the wheel: n / count, the item, what it does,
@@ -241,19 +250,7 @@ public sealed class RadialOverlay : OverlayWindow
         return t;
     }
 
-    // ---- see-through window with Windows' own blur ----
-
-    private static bool EffectsOn()
-    {
-        try { return new Windows.UI.ViewManagement.UISettings().AdvancedEffectsEnabled; }
-        catch { return false; }
-    }
-
-    private static void EnableHostBackdrop(IntPtr hwnd)
-    {
-        int on = 1;
-        DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, ref on, sizeof(int));
-    }
+    // ---- see-through window ----
 
     /// The window's backdrop: Windows' blur of what is behind it, or nothing
     /// at all. Either way the window itself is transparent, so the vignette
@@ -308,7 +305,5 @@ public sealed class RadialOverlay : OverlayWindow
 
     // ---- Win32 ----
 
-    private const int DWMWA_USE_HOSTBACKDROPBRUSH = 17;
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 }
