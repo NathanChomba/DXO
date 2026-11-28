@@ -78,6 +78,36 @@
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE70F;" /></controls:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="KeyboardAutoToggle" Toggled="KeyboardAuto_Toggled" />
             </controls:SettingsCard>
+                <!-- Quick menu: size and position of the wheel -->
+                <TextBlock Text="Quick menu" Style="{StaticResource DxoSectionTitle}" Margin="0,16,0,4" />
+                <controls:SettingsCard Header="Size" Description="How big the quick menu's wheel is drawn. 70% is the normal size.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE71E;" /></controls:SettingsCard.HeaderIcon>
+                    <Slider x:Name="QuickMenuSizeSlider" Width="220" Minimum="40" Maximum="130" StepFrequency="5" ValueChanged="QuickMenu_Changed" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Horizontal position" Description="Move the wheel left or right from the middle of the screen.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8AB;" /></controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Left" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" />
+                        <Slider x:Name="QuickMenuXSlider" Width="180" Minimum="-40" Maximum="40" StepFrequency="1" ValueChanged="QuickMenu_Changed" />
+                        <TextBlock Text="Right" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Vertical position" Description="Move the wheel up or down from the middle of the screen.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8CB;" /></controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Up" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" />
+                        <Slider x:Name="QuickMenuYSlider" Width="180" Minimum="-40" Maximum="40" StepFrequency="1" ValueChanged="QuickMenu_Changed" />
+                        <TextBlock Text="Down" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Reset position and size" Description="Put the wheel back in the middle at 70%.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE72C;" /></controls:SettingsCard.HeaderIcon>
+                    <Button Content="Reset" Click="QuickMenuReset_Click" />
+                </controls:SettingsCard>
+                <controls:SettingsCard x:Name="QuickMenuShowCard" Header="Show the quick menu" Description="Open it now to see the size and position. Point with a stick; Circle/B closes it.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE768;" /></controls:SettingsCard.HeaderIcon>
+                    <Button Content="Show the menu" Click="QuickMenuShow_Click" />
+                </controls:SettingsCard>
             <controls:SettingsCard Header="Look games up online"
                                    Description="When you add a game, suggest matches as you type and fill in its details and pictures; and find a backdrop for games that have none. DXO contacts Steam's store (and SteamGridDB and RAWG if you add keys below) only at those moments, and keeps the pictures on this PC.">
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></controls:SettingsCard.HeaderIcon>

@@ -18,6 +18,10 @@ public sealed class OnScreenKeyboard
     private RadialOverlay? _menu;
     private bool _keyboardShown, _menuShown;
     private double _scale;
+    private (double Scale, double X, double Y) _menuPlace;
+
+    private static (double Scale, double X, double Y) MenuPlacement() =>
+        (App.Settings.QuickMenuScale, App.Settings.QuickMenuOffsetX, App.Settings.QuickMenuOffsetY);
     private bool _errorLogged;
     // Settings opt-in: open by itself when a text field gets focus.
     private TextFieldWatcher? _watcher;
@@ -86,7 +90,8 @@ public sealed class OnScreenKeyboard
                 _menu ??= new RadialOverlay();
                 _menu.ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, KindOf(engine, r.Owner));
                 _menu.Update(r, engine);
-                _menu.Place(App.Settings.KeyboardScale);
+                _menuPlace = MenuPlacement();
+                _menu.Place(_menuPlace.Scale, _menuPlace.X, _menuPlace.Y);
                 _menu.ShowMenu();
                 _menuShown = true;
             }
@@ -96,7 +101,15 @@ public sealed class OnScreenKeyboard
                 _menu?.HideMenu();
                 _menuShown = false;
             }
-            else if (menu) _menu?.Update(r, engine);
+            else if (menu && _menu is not null)
+            {
+                if (MenuPlacement() != _menuPlace) // a Settings slider moved
+                {
+                    _menuPlace = MenuPlacement();
+                    _menu.Place(_menuPlace.Scale, _menuPlace.X, _menuPlace.Y);
+                }
+                _menu.Update(r, engine);
+            }
 
             var want = _keyboardShown || _menuShown ? Live : Idle;
             if (_timer.Interval != want) _timer.Interval = want;

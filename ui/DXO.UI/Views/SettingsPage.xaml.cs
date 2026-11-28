@@ -39,6 +39,7 @@ public sealed partial class SettingsPage : Page
         KeyboardThemeBox.SelectedIndex = App.Settings.KeyboardTheme == "Light" ? 1 : 0;
         KeyboardBadgesBox.SelectedIndex = App.Settings.KeyboardBadges switch { "PlayStation" => 1, "Xbox" => 2, _ => 0 };
         KeyboardAutoToggle.IsOn = App.Settings.KeyboardAutoOpen;
+        ShowQuickMenuSettings();
         UpdateSourceBox.Text = App.Settings.UpdateSource;
         UpdateToggle.IsOn = App.Settings.CheckUpdatesOnStart;
         UpdateCard.Description = $"You have DXO {App.Version}.";
@@ -202,6 +203,41 @@ public sealed partial class SettingsPage : Page
         if (_loading) return;
         App.Settings.KeyboardAutoOpen = KeyboardAutoToggle.IsOn;
         App.Settings.Save(); // the keyboard watcher starts or stops on its next tick
+    }
+
+    // Quick menu size and position: an open menu moves on its next refresh.
+    private void ShowQuickMenuSettings()
+    {
+        QuickMenuSizeSlider.Value = Math.Round(App.Settings.QuickMenuScale * 100);
+        QuickMenuXSlider.Value = Math.Round(App.Settings.QuickMenuOffsetX * 100);
+        QuickMenuYSlider.Value = Math.Round(App.Settings.QuickMenuOffsetY * 100);
+    }
+
+    private void QuickMenu_Changed(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_loading) return;
+        App.Settings.QuickMenuScale = QuickMenuSizeSlider.Value / 100.0;
+        App.Settings.QuickMenuOffsetX = QuickMenuXSlider.Value / 100.0;
+        App.Settings.QuickMenuOffsetY = QuickMenuYSlider.Value / 100.0;
+        App.Settings.Save();
+    }
+
+    private void QuickMenuReset_Click(object sender, RoutedEventArgs e)
+    {
+        App.Settings.QuickMenuScale = 0.7;
+        App.Settings.QuickMenuOffsetX = App.Settings.QuickMenuOffsetY = 0;
+        App.Settings.Save();
+        _loading = true;
+        ShowQuickMenuSettings();
+        _loading = false;
+    }
+
+    private void QuickMenuShow_Click(object sender, RoutedEventArgs e)
+    {
+        bool ok = App.Engine?.SetRadialOpen(true) ?? false;
+        QuickMenuShowCard.Description = ok
+            ? "The menu is open: point with a stick, Circle/B closes it."
+            : "Connect a controller first.";
     }
 
     private void Battery_Toggled(object sender, RoutedEventArgs e)

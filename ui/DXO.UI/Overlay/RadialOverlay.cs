@@ -82,15 +82,39 @@ public sealed class RadialOverlay : OverlayWindow
         _built = false; // redraw the wheel in the new colours
     }
 
-    /// Cover the screen the game is on. `scale` is the keyboard's size setting
-    /// (1.0 = 100%), which sizes the wheel too.
-    public void Place(double scale)
+    /// Cover the screen the game is on. `scale` is the quick menu's size
+    /// setting (1.0 = 100%); `offsetX` / `offsetY` move the wheel and its card
+    /// from the centre by that share of the screen's width / height
+    /// (negative = left / up). The window itself stays full-screen.
+    public void Place(double scale, double offsetX, double offsetY)
     {
         IntPtr fg = GetForegroundWindow();
         var id = Win32Interop.GetWindowIdFromWindow(fg != IntPtr.Zero ? fg : Hwnd);
         RectInt32 b = DisplayArea.GetFromWindowId(id, DisplayAreaFallback.Primary).OuterBounds;
         AppWindow.MoveAndResize(b);
-        _zoom.ScaleX = _zoom.ScaleY = Math.Clamp(scale, 0.6, 1.3);
+
+        double dpi = GetDpiForWindow(Hwnd) / 96.0;
+        if (dpi <= 0) dpi = 1;
+        double w = b.Width / dpi, h = b.Height / dpi;
+        double s = Math.Clamp(scale, 0.4, 1.3);
+        _zoom.ScaleX = _zoom.ScaleY = s;
+        _zoom.TranslateX = Math.Clamp(offsetX, -0.4, 0.4) * w;
+        _zoom.TranslateY = Math.Clamp(offsetY, -0.4, 0.4) * h;
+
+        // The card sits right of the wheel; flip it to the left when it would
+        // run off the right edge.
+        double k = Math.Min(w / PageW, h / PageH) * s; // page units -> DIPs
+        _cardOnLeft = w / 2 + _zoom.TranslateX + (CardRight - PageW / 2) * k > w;
+        PositionCard();
+    }
+
+    private const double CardLeft = 1440, CardWidth = 360, CardRight = CardLeft + CardWidth;
+    private bool _cardOnLeft;
+    private Border? _card;
+
+    private void PositionCard()
+    {
+        if (_card is not null) Canvas.SetLeft(_card, _cardOnLeft ? PageW - CardRight : CardLeft);
     }
 
     /// Show it with a quick grow-and-fade (110 ms).
@@ -224,15 +248,16 @@ public sealed class RadialOverlay : OverlayWindow
 
         var card = new Border
         {
-            Width = 360,
+            Width = CardWidth,
             Padding = new Thickness(24, 20, 24, 20),
             CornerRadius = new CornerRadius(10),
             Background = _p.Panel,
             Opacity = 0.75,
             Child = stack,
         };
-        Canvas.SetLeft(card, 1440);
         Canvas.SetTop(card, 470);
+        _card = card;
+        PositionCard();
         return card;
     }
 
@@ -326,6 +351,7 @@ public sealed class RadialOverlay : OverlayWindow
     private struct MARGINS { public int Left, Right, Top, Bottom; }
 
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr GetWindowLongPtrW(IntPtr hwnd, int index);
     [DllImport("user32.dll")] private static extern IntPtr SetWindowLongPtrW(IntPtr hwnd, int index, IntPtr value);
     [DllImport("user32.dll")] private static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint key, byte alpha, uint flags);

@@ -66,6 +66,14 @@ public sealed class AppSettings
     public string ChordsJson { get; set; } = "";
     /// The quick-menu items as the engine's JSON; "" = DXO's defaults.
     public string QuickMenuJson { get; set; } = "";
+    /// Size of the quick menu's wheel: 1 = the full mockup size.
+    public double QuickMenuScale { get => _quickMenuScale; set => _quickMenuScale = Math.Clamp(value, 0.4, 1.3); }
+    private double _quickMenuScale = 0.7;
+    /// Where the wheel sits: its move from the screen's centre as a share of
+    /// the screen's width / height (negative = left / up).
+    public double QuickMenuOffsetX { get => _quickMenuOffsetX; set => _quickMenuOffsetX = Math.Clamp(value, -0.4, 0.4); }
+    public double QuickMenuOffsetY { get => _quickMenuOffsetY; set => _quickMenuOffsetY = Math.Clamp(value, -0.4, 0.4); }
+    private double _quickMenuOffsetX, _quickMenuOffsetY;
     /// Games page: look game details and artwork up online (Steam's store, and
     /// SteamGridDB / RAWG when their keys are filled in). Only while adding a
     /// game or filling in a missing backdrop.
