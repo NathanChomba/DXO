@@ -21,7 +21,8 @@ public sealed class RadialArt
 {
     public const double Design = 1000, C = Design / 2;
     public const double HubRadius = 232, InnerRadius = 250, OuterRadius = 478, IconRadius = 368;
-    public const double Gutter = 8, IconSize = 76, FocusScale = 1.06, IdleOpacity = 0.84;
+    public const double Gutter = 8, IconSize = 76, FocusScale = 1.06, IdleOpacity = 0.62;
+    public const double SelectedOpacity = 0.78, HubOpacity = 0.55;
     private static readonly TimeSpan FocusTime = TimeSpan.FromMilliseconds(75);
 
     public Canvas Root { get; } = new() { Width = Design, Height = Design };
@@ -50,7 +51,7 @@ public sealed class RadialArt
         _raised = new SolidColorBrush(Mix(Colour(p.Key), Colour(p.Text), 0.05));
 
         // Hub: a disc in the keyboard's panel colour.
-        var hub = new Ellipse { Width = 2 * HubRadius, Height = 2 * HubRadius, Fill = p.Panel, Opacity = 0.82 };
+        var hub = new Ellipse { Width = 2 * HubRadius, Height = 2 * HubRadius, Fill = p.Panel, Opacity = HubOpacity };
         Canvas.SetLeft(hub, C - HubRadius);
         Canvas.SetTop(hub, C - HubRadius);
         Root.Children.Add(hub);
@@ -142,7 +143,7 @@ public sealed class RadialArt
             var it = _items[k];
             bool on = k == i;
             it.Fill.Fill = on ? (flash ? _p.Flash : _raised) : _p.Key;
-            it.Fill.Opacity = on ? 1 : IdleOpacity;
+            it.Fill.Opacity = on ? SelectedOpacity : IdleOpacity;
             it.Ring.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             it.Glow.Visibility = it.Ring.Visibility;
             it.Icon.Opacity = on ? 1 : 0.85;

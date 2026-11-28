@@ -193,9 +193,9 @@ public sealed class RadialOverlay : OverlayWindow
         var c = _p.IsLight ? Windows.UI.Color.FromArgb(0, 0xEB, 0xEB, 0xEB) : Windows.UI.Color.FromArgb(0, 0x08, 0x08, 0x08);
         Windows.UI.Color A(byte a) => Windows.UI.Color.FromArgb(a, c.R, c.G, c.B);
         var g = new RadialGradientBrush { Center = new(0.5, 0.5), GradientOrigin = new(0.5, 0.5), RadiusX = 0.5, RadiusY = 0.5 };
-        g.GradientStops.Add(new GradientStop { Offset = 0, Color = A(0x66) });
-        g.GradientStops.Add(new GradientStop { Offset = 0.66, Color = A(0x4D) });
-        g.GradientStops.Add(new GradientStop { Offset = 0.82, Color = A(0x1A) });
+        g.GradientStops.Add(new GradientStop { Offset = 0, Color = A(0x33) });
+        g.GradientStops.Add(new GradientStop { Offset = 0.66, Color = A(0x26) });
+        g.GradientStops.Add(new GradientStop { Offset = 0.82, Color = A(0x0D) });
         g.GradientStops.Add(new GradientStop { Offset = 1, Color = A(0) });
         var e = new Ellipse { Width = size, Height = size, Fill = g, IsHitTestVisible = false };
         Canvas.SetLeft(e, PageW / 2 - size / 2);
@@ -227,7 +227,7 @@ public sealed class RadialOverlay : OverlayWindow
             Padding = new Thickness(24, 20, 24, 20),
             CornerRadius = new CornerRadius(10),
             Background = _p.Panel,
-            Opacity = 0.92,
+            Opacity = 0.75,
             Child = stack,
         };
         Canvas.SetLeft(card, 1440);
