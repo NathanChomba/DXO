@@ -288,6 +288,10 @@ public sealed class RadialOverlay : OverlayWindow
         SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
         var m = new MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
         DwmExtendFrameIntoClientArea(hwnd, ref m);
+        // No Windows 11 window border: it would draw a thin line round the
+        // whole screen. Windows 10 ignores this.
+        uint none = DWMWA_COLOR_NONE;
+        DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref none, sizeof(uint));
     }
 
     /// The window's backdrop: Windows' blur of what is behind it, or nothing
@@ -346,6 +350,9 @@ public sealed class RadialOverlay : OverlayWindow
     private const int GWL_EXSTYLE = -20;
     private const long WS_EX_LAYERED = 0x00080000;
     private const uint LWA_ALPHA = 0x2;
+    private const int DWMWA_BORDER_COLOR = 34;
+    private const uint DWMWA_COLOR_NONE = 0xFFFFFFFE;
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref uint value, int size);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MARGINS { public int Left, Right, Top, Bottom; }
