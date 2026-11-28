@@ -46,6 +46,9 @@ def mirror_x(d):
 def circ(cx, cy, r):
     return f"M{cx-r} {cy}A{r} {r} 0 1 0 {cx+r} {cy}A{r} {r} 0 1 0 {cx-r} {cy}Z"
 
+def frags(ids, stick):
+    return {n: (f"{stick}.a{n}", "stick") for n in ids}
+
 def zone(zid, d):
     return {"id": zid, "role": "button", "zone": 1, "d": d}
 
@@ -55,152 +58,72 @@ def text(tid, t, x, y, size, weight):
 def shoulders(d):
     return [zone("shoulder_l", d), zone("shoulder_r", mirror_x(d))]
 
-def pieces_of(src):
-    return {pc["n"]: pc for pc in json.load(open(os.path.join(HERE, src + ".comps.json")))}
-
-def centre(src, n):
-    b = pieces_of(src)[n]["bbox"]
-    return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[2] - b[0]) / 2
-
-def ps_glyphs(src, north, east, south, west):
-    """The new art leaves the face buttons blank: draw the PlayStation shapes in them."""
-    out = []
-    cx, cy, r = centre(src, north); k = r * 0.46
-    out.append(glyph("btn_north.glyph", f"M{cx:.1f} {cy - k:.1f}L{cx + k * 0.95:.1f} {cy + k * 0.62:.1f}H{cx - k * 0.95:.1f}Z"))
-    cx, cy, r = centre(src, east)
-    out.append(glyph("btn_east.glyph", circ(round(cx, 1), round(cy, 1), round(r * 0.4, 1))))
-    cx, cy, r = centre(src, south); k = r * 0.36
-    out.append(glyph("btn_south.glyph", f"M{cx - k:.1f} {cy - k:.1f}L{cx + k:.1f} {cy + k:.1f}M{cx + k:.1f} {cy - k:.1f}L{cx - k:.1f} {cy + k:.1f}"))
-    cx, cy, r = centre(src, west); k = r * 0.36
-    out.append(glyph("btn_west.glyph", rect(round(cx - k, 1), round(cy - k, 1), round(cx + k, 1), round(cy + k, 1))))
-    return out
-
-def xbox_glyphs(src, north, east, south, west):
-    """Face-button letters (the new art leaves them blank)."""
-    out = []
-    for zid, n, t in (("btn_north", north, "Y"), ("btn_east", east, "B"), ("btn_south", south, "A"), ("btn_west", west, "X")):
-        cx, cy, r = centre(src, n)
-        size = round(r * 0.78)
-        out.append(text(zid + ".glyph", t, round(cx + size * 0.06, 1), round(cy + size * 0.36, 1), size, 600))
-    return out
-
-def glyph(gid, d):
-    return {"id": gid, "role": "glyph", "d": d, "w": 3.4}
-
-def moved(d, dx, dy):
-    """Shift an absolute M/L/C/Z path."""
-    import re
-    vals = re.findall(r"[MLCZ]|-?\d+(?:\.\d+)?", d)
-    out, i = "", 0
-    for t in vals:
-        if t.isalpha():
-            out += t; i = 0; continue
-        v = float(t) + (dx if i % 2 == 0 else dy)
-        out += ("" if out[-1].isalpha() else " ") + f"{v:.1f}"
-        i += 1
-    return out
-
-def brand(x0, y0, x1, y1):
-    """The DXO wordmark, drawn with clean geometry inside the box the art prints it in
-    (tracing letters this small leaves wobbly edges)."""
-    h = y1 - y0
-    sw = round(h * 0.18, 1)
-    k = (x1 - x0) / (3.81 * h)                # stretch to the printed width
-    wd, wx, wo, gap = 1.18 * h * k, 1.10 * h * k, 1.23 * h * k, 0.15 * h * k
-    i = sw / 2                                 # strokes sit inside the box
-    t, btm = y0 + i, y1 - i
-    f = lambda v: f"{v:.1f}"
-    # D: square-ish left, round right
-    dx0, dx1 = x0 + i, x0 + wd - i
-    r = (btm - t) * 0.42
-    d = (f"M{f(dx0)} {f(t)}H{f(dx1 - r)}A{f(r)} {f(r)} 0 0 1 {f(dx1)} {f(t + r)}V{f(btm - r)}"
-         f"A{f(r)} {f(r)} 0 0 1 {f(dx1 - r)} {f(btm)}H{f(dx0)}Z")
-    # X
-    xx0 = x0 + wd + gap + i; xx1 = xx0 + wx - 2 * i
-    x = f"M{f(xx0)} {f(t)}L{f(xx1)} {f(btm)}M{f(xx1)} {f(t)}L{f(xx0)} {f(btm)}"
-    # O: rounded rectangle
-    ox0 = x0 + wd + gap + wx + gap + i; ox1 = x1 - i
-    r = (btm - t) * 0.36
-    o = (f"M{f(ox0 + r)} {f(t)}H{f(ox1 - r)}A{f(r)} {f(r)} 0 0 1 {f(ox1)} {f(t + r)}V{f(btm - r)}"
-         f"A{f(r)} {f(r)} 0 0 1 {f(ox1 - r)} {f(btm)}H{f(ox0 + r)}A{f(r)} {f(r)} 0 0 1 {f(ox0)} {f(btm - r)}"
-         f"V{f(t + r)}A{f(r)} {f(r)} 0 0 1 {f(ox0 + r)} {f(t)}Z")
-    return [{"id": f"brand.{n}", "role": "detail", "d": p, "w": sw} for n, p in (("d", d), ("x", x), ("o", o))]
-
-def wedge_dpad(cx, cy, r):
-    """Four 90 degree wedges for a round (disc) d-pad."""
-    k = r * 0.7071
-    def w(a, b):
-        return f"M{cx} {cy}L{cx + a[0] * k:.1f} {cy + a[1] * k:.1f}A{r} {r} 0 0 1 {cx + b[0] * k:.1f} {cy + b[1] * k:.1f}Z"
-    return [zone("dpad_up", w((-1, -1), (1, -1))), zone("dpad_right", w((1, -1), (1, 1))),
-            zone("dpad_down", w((1, 1), (-1, 1))), zone("dpad_left", w((-1, 1), (-1, -1)))]
-
-def cross_dpad(x0, y0, x1, y1):
-    """Four arm zones for a plus-shaped d-pad drawn as one line."""
-    a, b = x0 + (x1 - x0) / 3, x0 + 2 * (x1 - x0) / 3
-    c, d = y0 + (y1 - y0) / 3, y0 + 2 * (y1 - y0) / 3
-    return [zone("dpad_up", rect(round(a), y0, round(b), round(c))), zone("dpad_down", rect(round(a), round(d), round(b), y1)),
-            zone("dpad_left", rect(x0, round(c), round(a), round(d))), zone("dpad_right", rect(round(b), round(c), x1, round(d)))]
-
-def face(north, east, south, west):
-    return {north: ("btn_north", "button"), east: ("btn_east", "button"), south: ("btn_south", "button"), west: ("btn_west", "button")}
-
-def dpad(up, right, down, left):
-    return {up: ("dpad_up", "button"), right: ("dpad_right", "button"), down: ("dpad_down", "button"), left: ("dpad_left", "button")}
-
-def stick(side, cap, *inner):
-    """The cap (and the rings inside it) move with the stick; the base ring around it stays put."""
-    m = {cap: (f"stick_{side}", "stick")}
-    for i, n in enumerate(inner):
-        m[n] = (f"stick_{side}.r{i}", "stick")
-    return m
-
-XBOX_HOME = zone("btn_home", rrect(800, 176, 196, 72, 22))
-XBOX_SHOULDERS = "M252 196C290 140 380 92 498 58L590 92C500 100 400 120 320 155C295 166 272 180 252 196Z"
+XBOX_DPAD = [zone("dpad_up", rect(560, 467, 620, 535)), zone("dpad_down", rect(560, 595, 620, 660)),
+             zone("dpad_left", rect(492, 535, 560, 595)), zone("dpad_right", rect(620, 535, 686, 595))]
+XBOX_MAP = {
+    0: ("body", "outline"),
+    1: ("btn_home.g1", "glyph"), 2: ("btn_home.g2", "glyph"), 3: ("btn_home.g3", "glyph"), 4: ("btn_home.g4", "glyph"),
+    5: ("btn_north", "button"), 8: ("btn_north.glyph", "glyph"),
+    10: ("btn_west", "button"), 14: ("btn_west.glyph", "glyph"),
+    11: ("btn_east", "button"), 15: ("btn_east.glyph", "glyph"),
+    22: ("btn_south", "button"), 25: ("btn_south.glyph", "glyph"),
+    12: ("btn_select", "button"), 16: ("btn_select.g1", "glyph"), 17: ("btn_select.g2", "glyph"),
+    13: ("btn_start", "button"), 18: ("btn_start.g1", "glyph"), 19: ("btn_start.g2", "glyph"), 20: ("btn_start.g3", "glyph"),
+    7: ("stick_l", "stick"), 9: ("stick_l.x", "stick"), 29: ("stick_r", "stick"), 30: ("stick_r.x", "stick"),
+}
+XBOX_EXTRA = XBOX_DPAD + [zone("btn_home", circ(800, 195, 62))] + shoulders(
+    "M268 160C280 120 340 85 430 70C470 64 500 66 520 82L530 108C450 105 340 125 268 160Z")
 
 SKINS = {
-    "dualsense": ("n5", "DualSense", {
-        0: ("body", "outline"), 1: ("btn_select", "button"), 2: ("btn_start", "button"), 22: ("btn_mute", "button"),
-        **face(4, 6, 10, 5), **dpad(3, 8, 9, 7), **stick("l", 12, 15, 16), **stick("r", 14, 17, 18),
-    }, {19, 20, 21}, [zone("touchpad", "M512 82H1088L1060 328C1054 358 1032 374 1000 374H600C568 374 546 358 540 328Z"),
-               zone("btn_home", rrect(800, 513, 128, 54, 16))] + shoulders(
-        "M236 98C240 70 300 50 385 42L422 46L430 80C360 82 292 90 236 98Z") + ps_glyphs("n5", 4, 6, 10, 5) + brand(750, 500, 850, 526)),
-
     "ds4": ("n4", "DualShock 4", {
-        0: ("body", "outline"), 1: ("btn_select", "button"), 2: ("btn_start", "button"), 15: ("btn_home", "button"),
-        **face(3, 8, 10, 7), **dpad(4, 6, 9, 5), **stick("l", 11, 13), **stick("r", 12, 14),
-    }, set(), [zone("touchpad", rrect(800, 222, 470, 228, 14))] + shoulders(
-        "M240 112V92C280 72 380 64 422 72L428 102C360 100 290 104 240 112Z")
-       + ps_glyphs("n4", 3, 8, 10, 7) + brand(752, 451, 847, 478)),
+        0: ("body", "outline"), 2: ("btn_select", "button"), 3: ("btn_start", "button"),
+        5: ("dpad_up", "button"), 8: ("dpad_left", "button"), 9: ("dpad_right", "button"), 14: ("dpad_down", "button"),
+        6: ("btn_north", "button"), 7: ("btn_north.glyph", "glyph"), 10: ("btn_west", "button"), 12: ("btn_west.glyph", "glyph"),
+        11: ("btn_east", "button"), 13: ("btn_east.glyph", "glyph"), 15: ("btn_south", "button"), 16: ("btn_south.glyph", "glyph"),
+        17: ("stick_l", "stick"), 28: ("stick_l.x", "stick"), 27: ("stick_r", "stick"), 32: ("stick_r.x", "stick"),
+        33: ("btn_home", "button"),
+    }, set(), [zone("touchpad", rrect(801, 278, 462, 272, 24))] + shoulders(
+        "M264 128V108C300 88 420 84 462 100V124C400 118 320 120 264 128Z")),
 
     "ds3": ("n3", "DualShock 3", {
-        0: ("body", "outline"), 6: ("btn_home", "button"), 14: ("btn_select", "button"), 15: ("btn_start", "button"),
-        **face(4, 11, 20, 10), **dpad(5, 9, 16, 8), **stick("l", 24, 25), **stick("r", 26, 27),
-    }, {17, 18, 19}, shoulders("M266 112V82C300 68 400 66 436 74V106C390 100 310 102 266 112Z") + ps_glyphs("n3", 4, 11, 20, 10)
-       + brand(748, 508, 851, 536)),
+        0: ("body", "outline"), 3: ("dpad_up", "button"), 7: ("dpad_left", "button"), 8: ("dpad_right", "button"), 28: ("dpad_down", "button"),
+        4: ("btn_north", "button"), 5: ("btn_north.glyph", "glyph"), 22: ("btn_west", "button"), 27: ("btn_west.glyph", "glyph"),
+        23: ("btn_east", "button"), 24: ("btn_east.glyph", "glyph"), 30: ("btn_south", "button"), 32: ("btn_south.glyph", "glyph"),
+        10: ("btn_select", "button"), 17: ("btn_start", "button"),
+        26: ("btn_home", "button"), 29: ("btn_home.g1", "glyph"), 31: ("btn_home.g2", "glyph"),
+        33: ("stick_l", "stick"), 34: ("stick_l.x", "stick"), 35: ("stick_r", "stick"), 36: ("stick_r.x", "stick"),
+    }, {1, 2, 9, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21},  # traced lettering, set as real text below
+       shoulders("M255 170V150C290 135 400 132 435 150V170C400 160 290 160 255 170Z") + [
+        text("label_l", "L", 348, 221, 46, 700), text("label_r", "R", 1258, 221, 46, 700),
+        text("label_select", "SELECT", 655, 384, 26, 600), text("label_start", "START", 946, 384, 26, 600)]),
 
-    "xbox-series": ("nx", "Xbox Series X|S", {
-        0: ("body", "outline"), 9: ("btn_select", "button"), 10: ("btn_start", "button"),
-        **face(4, 12, 14, 11), **stick("l", 6, 7, 8), **stick("r", 17, 18, 19),
-    }, {1, 2, 3}, wedge_dpad(607, 563, 113) + [XBOX_HOME] + shoulders(XBOX_SHOULDERS) + xbox_glyphs("nx", 4, 12, 14, 11)
-       + brand(725, 155, 875, 198)),
+    "dualsense": ("n5", "DualSense", {
+        0: ("body", "outline"), 2: ("btn_select", "button"), 5: ("btn_start", "button"),
+        8: ("dpad_up", "button"), 11: ("dpad_left", "button"), 12: ("dpad_right", "button"), 17: ("dpad_down", "button"),
+        9: ("btn_north", "button"), 10: ("btn_north.glyph", "glyph"), 13: ("btn_west", "button"), 15: ("btn_west.glyph", "glyph"),
+        14: ("btn_east", "button"), 16: ("btn_east.glyph", "glyph"), 18: ("btn_south", "button"), 19: ("btn_south.glyph", "glyph"),
+        31: ("stick_l", "stick"), 33: ("stick_l.x", "stick"), **frags([32, 34, 35, 36, 47, 50], "stick_l"),
+        40: ("stick_r", "stick"), 41: ("stick_r.x", "stick"), **frags([42, 43, 44, 45, 46, 49], "stick_r"),
+        48: ("btn_home.glyph", "glyph"), 51: ("btn_mute", "button"),
+    }, set(), [zone("touchpad", "M545 100H1055L1030 330C1025 355 1005 370 980 370H620C595 370 575 355 570 330Z"),
+               zone("btn_home", rrect(800, 530, 110, 72, 20))] + shoulders(
+        "M258 132V110C300 86 400 70 445 78L452 100C400 98 320 108 258 132Z")),
 
-    "xbox-one": ("nxo", "Xbox One", {
-        0: ("body", "outline"), 8: ("btn_select", "button"), 9: ("btn_start", "button"),
-        **face(4, 11, 12, 10), **stick("l", 6, 7), **stick("r", 15, 16),
-    }, {1, 2, 3}, cross_dpad(493, 454, 710, 673) + [XBOX_HOME] + shoulders(XBOX_SHOULDERS) + xbox_glyphs("nxo", 4, 11, 12, 10)
-       + brand(725, 151, 875, 195)),
+    "xbox-series": ("nx", "Xbox Series X|S", XBOX_MAP, set(), XBOX_EXTRA),
+    "xbox-one": ("nx", "Xbox One", XBOX_MAP, {21, 23, 24}, XBOX_EXTRA),
 
     "switch-pro": ("nsw", "Switch Pro", {
-        0: ("body", "outline"), **face(1, 14, 19, 13),
-        8: ("btn_north.glyph", "glyph"), 17: ("btn_west.glyph", "glyph"), 18: ("btn_east.glyph", "glyph"), 24: ("btn_south.glyph", "glyph"),
+        0: ("body", "outline"), 1: ("btn_north", "button"), 8: ("btn_north.glyph", "glyph"),
+        13: ("btn_west", "button"), 17: ("btn_west.glyph", "glyph"), 14: ("btn_east", "button"), 18: ("btn_east.glyph", "glyph"),
+        19: ("btn_south", "button"), 24: ("btn_south.glyph", "glyph"),
         4: ("btn_select", "button"), 5: ("btn_select.glyph", "glyph"), 6: ("btn_start", "button"), 7: ("btn_start.glyph", "glyph"),
-        11: ("btn_home", "button"), 12: ("btn_home.ring", "glyph"), 16: ("btn_home.glyph", "glyph"),
+        11: ("btn_home", "button"), 16: ("btn_home.glyph", "glyph"),
         26: ("dpad_up.glyph", "glyph"), 32: ("dpad_down.glyph", "glyph"), 30: ("dpad_left.glyph", "glyph"), 31: ("dpad_right.glyph", "glyph"),
-        **stick("l", 3, 9, 10), **stick("r", 27, 28, 29),
-    }, {20, 21, 22}, cross_dpad(462, 446, 688, 670) + shoulders(
-        "M206 210C258 124 378 62 500 42L560 62C450 72 318 112 206 210Z") + brand(746, 431, 853, 460)),
+        9: ("stick_l", "stick"), 10: ("stick_l.x", "stick"), 28: ("stick_r", "stick"), 29: ("stick_r.x", "stick"),
+    }, set(), [zone("dpad_up", rect(538, 447, 612, 521)), zone("dpad_down", rect(538, 595, 612, 669)),
+               zone("dpad_left", rect(463, 521, 538, 595)), zone("dpad_right", rect(612, 521, 687, 595))] + shoulders(
+        "M212 196C236 150 290 98 372 66C420 50 470 44 500 46L556 70V80C470 84 330 112 212 196Z")),
 
-    # no new art for the generic pad yet: still the right half of lineart/ds3-pair.png
     "generic": ("ng", "Generic pad", {
         0: ("body", "outline"), 2: ("dpad_up", "button"), 4: ("dpad_left", "button"), 5: ("dpad_right", "button"), 12: ("dpad_down", "button"),
         1: ("btn_north", "button"), 3: ("btn_north.glyph", "glyph"), 6: ("btn_west", "button"), 10: ("btn_west.glyph", "glyph"),
@@ -215,8 +138,10 @@ for key, (src, name, names, drop, extra) in SKINS.items():
     parts = []
     # zone shapes first, so the traced lines draw over them
     for e in extra:
-        if e.get("zone"):
-            parts.append({**e, "w": 0})
+        p = dict(e)
+        if p.get("zone"):
+            p.setdefault("w", 0)
+        parts.append(p)
     for pc in pieces:
         n = pc["n"]
         if n in drop:
@@ -231,8 +156,7 @@ for key, (src, name, names, drop, extra) in SKINS.items():
         if role == "stick":
             p["travel"] = 28
         parts.append(p)
-    parts += [dict(e) for e in extra if not e.get("zone")]  # printed glyphs and labels on top
-    doc = {"version": 2, "name": name, "source": "converted from DXO line art (" + src + ")", "width": 1600, "height": 1100, "parts": parts}
+    doc = {"version": 2, "name": name, "source": "converted from DXO line art", "width": 1600, "height": 1100, "parts": parts}
     with open(os.path.join(OUT, key + ".json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, separators=(",", ":"))
         f.write("\n")

@@ -9,18 +9,10 @@ import json, sys, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-# --solid=x0,y0,x1,y1 (output frame): pieces inside this box are lettering, keep their filled outline
-SOLID = [tuple(int(v) for v in a.split("=", 1)[1].split(",")) for a in sys.argv[1:] if a.startswith("--solid=")]
-sys.argv = [a for a in sys.argv if not a.startswith("--solid=")]
 src, out = sys.argv[1], sys.argv[2]
 W, H, M = 1600, 1100, 40
 
-src_img = Image.open(src)
-if src_img.mode in ("RGBA", "LA", "P"):  # transparent art: lay it on the DXO background first
-    src_img = src_img.convert("RGBA")
-    bgimg = Image.new("RGBA", src_img.size, (8, 8, 8, 255))
-    src_img = Image.alpha_composite(bgimg, src_img)
-src_img = src_img.convert("L")
+src_img = Image.open(src).convert("L")
 if len(sys.argv) > 3:  # optional crop "x0,y0,x1,y1" in source pixels
     src_img = src_img.crop(tuple(int(v) for v in sys.argv[3].split(",")))
 g = np.asarray(src_img, dtype=np.float32)
@@ -225,8 +217,7 @@ for cid, c in comps.items():
     area = len(xs_)
     width = area / max(c["len"], 1)
     bw, bh = xs_.max() - xs_.min() + 1, ys_.max() - ys_.min() + 1
-    in_solid = any(xs_.min() >= b[0] and ys_.min() >= b[1] and xs_.max() <= b[2] and ys_.max() <= b[3] for b in SOLID)
-    if in_solid or (area / (bw * bh) > 0.3 and width > 5 and bw > 14 and bh > 14):
+    if area / (bw * bh) > 0.3 and width > 5 and bw > 14 and bh > 14:
         c["solid"] = outline_of(cid)
     result.append({
         "n": len(result), "id": cid, "d": "".join(c["d"]), "w": round(max(1.6, min(width, 9)), 1),
