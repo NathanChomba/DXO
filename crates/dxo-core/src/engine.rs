@@ -991,6 +991,7 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
             if sh.standby.lock().unwrap().contains_key(&f.path) {
                 continue; // Bluetooth side of a controller that's on USB right now
             }
+            let moved = sh.slot_pref.lock().unwrap().contains_key(&f.path); // a player-slot move picks its own slot
             let Some(slot) = pick_slot(&sh, &f.path) else {
                 log::warn!("already driving {MAX_PADS} controllers; ignoring {}", f.product);
                 break;
@@ -1026,6 +1027,16 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
                 }
                 continue;
             }
+            // Same controller, new link (USB unplugged, back on Bluetooth, or the
+            // other way): it gets its own player slot back if that's free.
+            let slot = if moved {
+                slot
+            } else {
+                sh.pads
+                    .iter()
+                    .find(|p| !p.active.load(Ordering::Acquire) && p.controller_id.lock().unwrap().as_deref() == Some(id.as_str()))
+                    .map_or(slot, |p| p.slot)
+            };
             let pad = sh.pads[slot].clone();
             // A different pad in this slot: start it fresh.
             let same = pad.path.lock().unwrap().as_ref() == Some(&path);
