@@ -2,7 +2,10 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using DXO.UI.Services;
 
 namespace DXO.UI.Views;
@@ -60,6 +63,129 @@ public sealed partial class SettingsPage : Page
         HidHideStatus.Text = hidhide ? "Installed" : "Not found";
         VigemStatus.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[vigem ? "DxoSuccess" : "DxoDanger"];
         HidHideStatus.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[hidhide ? "DxoSuccess" : "DxoDanger"];
+
+        // Sidebar order: keep the list in step when the sidebar itself is reordered.
+        BuildNavOrderList();
+        if (MainWindow.Instance is { } win)
+        {
+            win.NavOrderChanged += OnNavOrderChanged;
+            Unloaded += (_, _) => win.NavOrderChanged -= OnNavOrderChanged;
+        }
+    }
+
+    // ===== category chips =====
+
+    /// A chip at the top: scroll its category to the top and put focus on its
+    /// first setting, so a controller lands there too.
+    private void Jump_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string name } chip || FindName(name) is not FrameworkElement cat) return;
+        cat.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = true });
+        if (FocusManager.FindFirstFocusableElement(cat) is Control first)
+            first.Focus(chip.FocusState == FocusState.Pointer ? FocusState.Programmatic : FocusState.Keyboard);
+    }
+
+    // ===== Appearance > Sidebar order =====
+
+    private bool _navMoving; // our own Up / Down: we rebuild the list ourselves
+
+    private void OnNavOrderChanged()
+    {
+        if (!_navMoving) BuildNavOrderList();
+    }
+
+    /// One row per sidebar page: icon, name, position, Up and Down buttons.
+    /// focusTag / focusUp put focus back on the button just pressed (now on its
+    /// new row), so a controller can keep pressing Cross to keep moving.
+    private void BuildNavOrderList(string? focusTag = null, bool focusUp = false)
+    {
+        NavOrderList.Children.Clear();
+        if (MainWindow.Instance is not { } win) return;
+        var res = Application.Current.Resources;
+        var entries = win.NavEntries;
+        ResetNavButton.IsEnabled = !win.NavOrderIsDefault;
+        Control? toFocus = null;
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            var row = new Grid
+            {
+                ColumnSpacing = 12,
+                Padding = new Thickness(14, 6, 8, 6),
+                CornerRadius = (CornerRadius)res["DxoRowRadius"],
+                Background = (Brush)res["DxoSurface"],
+            };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var pos = new TextBlock { Text = (i + 1).ToString(), Style = (Style)res["DxoMono"], Foreground = (Brush)res["DxoTextMuted"], VerticalAlignment = VerticalAlignment.Center };
+            var icon = new FontIcon { Glyph = entry.Glyph, FontSize = 16 };
+            var name = new TextBlock { Text = entry.Label, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(icon, 1);
+            Grid.SetColumn(name, 2);
+
+            var up = MoveButton("\uE74A", "Up", $"Move {entry.Label} up", i > 0);
+            var down = MoveButton("\uE74B", "Down", $"Move {entry.Label} down", i < entries.Count - 1);
+            up.Click += (_, _) => MoveNav(entry.Tag, -1);
+            down.Click += (_, _) => MoveNav(entry.Tag, +1);
+            Grid.SetColumn(up, 3);
+            Grid.SetColumn(down, 4);
+
+            row.Children.Add(pos);
+            row.Children.Add(icon);
+            row.Children.Add(name);
+            row.Children.Add(up);
+            row.Children.Add(down);
+            NavOrderList.Children.Add(row);
+
+            if (entry.Tag == focusTag)
+                toFocus = (focusUp ? up : down).IsEnabled ? (focusUp ? up : down) : (focusUp ? down : up);
+        }
+        toFocus?.Focus(FocusState.Keyboard);
+    }
+
+    private static Button MoveButton(string glyph, string text, string name, bool enabled)
+    {
+        var b = new Button
+        {
+            IsEnabled = enabled,
+            Padding = new Thickness(10, 4, 12, 4),
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                Children =
+                {
+                    new FontIcon { Glyph = glyph, FontSize = 12 },
+                    new TextBlock { Text = text, FontSize = 12.5 },
+                },
+            },
+        };
+        AutomationProperties.SetName(b, name);
+        ToolTipService.SetToolTip(b, name);
+        return b;
+    }
+
+    private void MoveNav(string tag, int delta)
+    {
+        if (MainWindow.Instance is not { } win) return;
+        _navMoving = true;
+        try { win.MoveNavItem(tag, delta); }
+        finally { _navMoving = false; }
+        BuildNavOrderList(tag, delta < 0);
+    }
+
+    private void ResetNav_Click(object sender, RoutedEventArgs e)
+    {
+        bool byPointer = ((Button)sender).FocusState == FocusState.Pointer;
+        MainWindow.Instance?.ResetNavOrder(); // raises NavOrderChanged, which rebuilds the list
+        // The reset button is now disabled: hand focus to the list so a controller isn't left nowhere.
+        if (FocusManager.FindFirstFocusableElement(NavOrderList) is Control c)
+            c.Focus(byPointer ? FocusState.Programmatic : FocusState.Keyboard);
     }
 
     private async void UnhideAll_Click(object sender, RoutedEventArgs e)

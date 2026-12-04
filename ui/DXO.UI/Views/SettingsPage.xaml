@@ -5,41 +5,149 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls">
 
-    <ScrollViewer>
+    <!-- Settings, grouped by category. Each category is a StackPanel (Cat...)
+         with an icon + title header; the chips at the top jump to one. -->
+    <ScrollViewer x:Name="PageScroll">
         <StackPanel Padding="{StaticResource DxoPagePadding}" Spacing="4" MaxWidth="1000" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource DxoPageTitle}" />
 
-            <TextBlock Text="Drivers" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard x:Name="VigemCard" Header="ViGEmBus" Description="Creates the virtual controller games see.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
-                <TextBlock x:Name="VigemStatus" Style="{StaticResource DxoValue}" />
-            </controls:SettingsCard>
-            <controls:SettingsCard x:Name="HidHideCard" Header="HidHide" Description="Hides your physical controller from games.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xED1A;" /></controls:SettingsCard.HeaderIcon>
-                <TextBlock x:Name="HidHideStatus" Style="{StaticResource DxoValue}" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Run setup" Description="Check the drivers and connect a controller, step by step." IsClickEnabled="True" Click="RunSetup_Click">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9D5;" /></controls:SettingsCard.HeaderIcon>
-            </controls:SettingsCard>
+            <!-- Jump to a category -->
+            <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Tag="CatDrivers" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to Drivers and safety">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE90F;" FontSize="13" />
+                            <TextBlock Text="Drivers" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatControllers" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to Controllers">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE7FC;" FontSize="13" />
+                            <TextBlock Text="Controllers" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatKeyboard" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to On-screen keyboard">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE765;" FontSize="13" />
+                            <TextBlock Text="Keyboard" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatAppearance" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to Appearance">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE790;" FontSize="13" />
+                            <TextBlock Text="Appearance" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatGames" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to Games page">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE768;" FontSize="13" />
+                            <TextBlock Text="Games" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatApp" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to App and startup">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE7E8;" FontSize="13" />
+                            <TextBlock Text="Startup" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatOnline" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to Online lookups">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE774;" FontSize="13" />
+                            <TextBlock Text="Online" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatUpdates" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to Updates">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE895;" FontSize="13" />
+                            <TextBlock Text="Updates" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Tag="CatAbout" Click="Jump_Click" Height="32" Padding="12,0" CornerRadius="16"
+                            Background="{StaticResource DxoSurface}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="1"
+                            ToolTipService.ToolTip="Go to About">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE946;" FontSize="13" />
+                            <TextBlock Text="About" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </ScrollViewer>
 
-            <TextBlock Text="Safety" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard Header="Unhide all controllers"
-                                   Description="Use this if a controller stopped working in other apps after DXO closed unexpectedly.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7BA;" Foreground="{StaticResource DxoWarning}" /></controls:SettingsCard.HeaderIcon>
-                <Button Content="Unhide all" Click="UnhideAll_Click" />
-            </controls:SettingsCard>
+            <!-- ===== Drivers and safety ===== -->
+            <StackPanel x:Name="CatDrivers" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE90F;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Drivers and safety" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="The drivers DXO needs, and a way out if a controller stays hidden." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard x:Name="VigemCard" Header="ViGEmBus" Description="Creates the virtual controller games see.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
+                    <TextBlock x:Name="VigemStatus" Style="{StaticResource DxoValue}" />
+                </controls:SettingsCard>
+                <controls:SettingsCard x:Name="HidHideCard" Header="HidHide" Description="Hides your physical controller from games.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xED1A;" /></controls:SettingsCard.HeaderIcon>
+                    <TextBlock x:Name="HidHideStatus" Style="{StaticResource DxoValue}" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Run setup" Description="Check the drivers and connect a controller, step by step." IsClickEnabled="True" Click="RunSetup_Click">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9D5;" /></controls:SettingsCard.HeaderIcon>
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Unhide all controllers"
+                                       Description="Use this if a controller stopped working in other apps after DXO closed unexpectedly.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7BA;" Foreground="{StaticResource DxoWarning}" /></controls:SettingsCard.HeaderIcon>
+                    <Button Content="Unhide all" Click="UnhideAll_Click" />
+                </controls:SettingsCard>
+            </StackPanel>
 
-            <TextBlock Text="Controllers" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard Header="Other controllers (experimental)"
-                                   Description="Also use Switch Pro Controllers and generic USB / Bluetooth gamepads, alongside PlayStation ones. DXO picks them up straight away.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="GenericToggle" Toggled="Generic_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Control DXO with your controller"
-                                   Description="Move around this app with the D-pad or left stick. Cross/A selects, Circle/B goes back, the bumpers flip pages, Options shows the menu, the right stick scrolls. Works even when the controller isn't emulated; only active while DXO is the window in front.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="NavToggle" Toggled="Nav_Toggled" />
-            </controls:SettingsCard>
+            <!-- ===== Controllers ===== -->
+            <StackPanel x:Name="CatControllers" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE7FC;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Controllers" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="Which controllers DXO uses, driving DXO with one, and button shortcuts." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="Other controllers (experimental)"
+                                       Description="Also use Switch Pro Controllers and generic USB / Bluetooth gamepads, alongside PlayStation ones. DXO picks them up straight away.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="GenericToggle" Toggled="Generic_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Control DXO with your controller"
+                                       Description="Move around this app with the D-pad or left stick. Cross/A selects, Circle/B goes back, the bumpers flip pages, Options on a sidebar icon lets you move it, the right stick scrolls. Works even when the controller isn't emulated; only active while DXO is the window in front.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7C9;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="NavToggle" Toggled="Nav_Toggled" />
+                </controls:SettingsCard>
                 <controls:SettingsCard Header="Leaving Live"
                                        Description="On Buttons, Sticks and triggers and Live input, the controller can go Live: every press and stick goes to the preview and nothing in the window moves. Hold Circle this long to get back to moving around.">
                     <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE916;" /></controls:SettingsCard.HeaderIcon>
@@ -49,45 +157,67 @@
                         <TextBlock x:Name="LiveHoldText" Width="40" VerticalAlignment="Center" />
                     </StackPanel>
                 </controls:SettingsCard>
-            <controls:SettingsCard Header="Controller shortcuts (chords)"
-                                   Description="Hold PS and press another button: Share powers off the controller, D-pad Up/Down changes volume (Left mutes), Touchpad takes a screenshot, L3 shows/hides this window. A quick PS tap still works normally. Works even while you're in a game.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEDA7;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="ChordToggle" Toggled="Chord_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="On-screen keyboard"
-                                   Description="Hold PS and press Options to type in any app with the controller. Cross/A presses the highlighted key, Square/X is Backspace, Triangle/Y is Space, Options is Enter, L3 is Shift, L2 switches to symbols, L1/R1 move the cursor, Circle/B closes it. Hold R2 and press Cross/A on a top-row letter for its number. Ctrl, Win and Alt work for the next key; press one twice to hold it down (Alt twice, then Tab, switches apps). Create/View docks or floats the keyboard, and the right stick moves it while it floats. The keys can also be clicked or tapped. Needs controller shortcuts (above) to be on. Over a game it only opens while the controller is emulated as an Xbox 360 or DualShock 4 pad.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE765;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="KeyboardToggle" Toggled="Keyboard_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard x:Name="WinKeyboardCard" Header="Use the Windows gamepad keyboard instead (experimental)" Visibility="Collapsed"
-                                   Description="PS + Options opens Windows 11's own on-screen keyboard instead of DXO's, but only for a controller emulated as an Xbox 360 pad; every other case still gets DXO's keyboard. Windows decides whether it appears in its gamepad layout, and recent Windows 11 updates are needed for that layout.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE92E;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="WinKeyboardToggle" Toggled="WinKeyboard_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Keyboard size" Description="How big the keys are drawn. At 100% they match Windows' own gamepad keyboard.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></controls:SettingsCard.HeaderIcon>
-                <Slider x:Name="KeyboardSizeSlider" Width="220" Minimum="60" Maximum="150" StepFrequency="10" ValueChanged="KeyboardSize_Changed" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Keyboard colours" Description="Dark uses DXO's own colours. Light matches Windows' light look.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></controls:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="KeyboardThemeBox" Width="160" SelectionChanged="KeyboardLook_Changed">
+                <controls:SettingsCard Header="Controller shortcuts (chords)"
+                                       Description="Hold PS and press another button: Share powers off the controller, D-pad Up/Down changes volume (Left mutes), Touchpad takes a screenshot, L3 shows/hides this window. A quick PS tap still works normally. Works even while you're in a game.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEDA7;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="ChordToggle" Toggled="Chord_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Low battery warning"
+                                       Description="A Windows notification when a controller drops to 20%, and again at 10%, so it doesn't die mid-game. Set a profile's light bar to &quot;Battery level&quot; to see the charge on the pad itself.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE850;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="BatteryToggle" Toggled="Battery_Toggled" />
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!-- ===== On-screen keyboard ===== -->
+            <StackPanel x:Name="CatKeyboard" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE765;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="On-screen keyboard" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="Typing in any app with the controller." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="On-screen keyboard"
+                                       Description="Hold PS and press Options to type in any app with the controller. Cross/A presses the highlighted key, Square/X is Backspace, Triangle/Y is Space, Options is Enter, L3 is Shift, L2 switches to symbols, L1/R1 move the cursor, Circle/B closes it. Hold R2 and press Cross/A on a top-row letter for its number. Ctrl, Win and Alt work for the next key; press one twice to hold it down (Alt twice, then Tab, switches apps). Create/View docks or floats the keyboard, and the right stick moves it while it floats. The keys can also be clicked or tapped. Needs controller shortcuts (above) to be on. Over a game it only opens while the controller is emulated as an Xbox 360 or DualShock 4 pad.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE765;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="KeyboardToggle" Toggled="Keyboard_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard x:Name="WinKeyboardCard" Header="Use the Windows gamepad keyboard instead (experimental)" Visibility="Collapsed"
+                                       Description="PS + Options opens Windows 11's own on-screen keyboard instead of DXO's, but only for a controller emulated as an Xbox 360 pad; every other case still gets DXO's keyboard. Windows decides whether it appears in its gamepad layout, and recent Windows 11 updates are needed for that layout.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE92E;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="WinKeyboardToggle" Toggled="WinKeyboard_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Keyboard size" Description="How big the keys are drawn. At 100% they match Windows' own gamepad keyboard.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></controls:SettingsCard.HeaderIcon>
+                    <Slider x:Name="KeyboardSizeSlider" Width="220" Minimum="60" Maximum="150" StepFrequency="10" ValueChanged="KeyboardSize_Changed" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Keyboard colours" Description="Dark uses DXO's own colours. Light matches Windows' light look.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></controls:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="KeyboardThemeBox" Width="160" SelectionChanged="KeyboardLook_Changed">
                         <ComboBoxItem Content="Match DXO" Tag="App" />
-                    <ComboBoxItem Content="Dark" Tag="Dark" />
-                    <ComboBoxItem Content="Light" Tag="Light" />
-                </ComboBox>
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Button badges" Description="The small controller buttons drawn on the keys. Automatic shows the buttons of the controller that is typing.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="KeyboardBadgesBox" Width="160" SelectionChanged="KeyboardLook_Changed">
-                    <ComboBoxItem Content="Automatic" Tag="Auto" />
-                    <ComboBoxItem Content="PlayStation" Tag="PlayStation" />
-                    <ComboBoxItem Content="Xbox" Tag="Xbox" />
-                </ComboBox>
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Open in any text field" Description="Show the keyboard by itself when a text box in any app gets focus while you are using the controller, and hide it again when you move off the text. Clicking a text box with the mouse doesn't open it. Everything is checked on this PC.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE70F;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="KeyboardAutoToggle" Toggled="KeyboardAuto_Toggled" />
-            </controls:SettingsCard>
+                        <ComboBoxItem Content="Dark" Tag="Dark" />
+                        <ComboBoxItem Content="Light" Tag="Light" />
+                    </ComboBox>
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Button badges" Description="The small controller buttons drawn on the keys. Automatic shows the buttons of the controller that is typing.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="KeyboardBadgesBox" Width="160" SelectionChanged="KeyboardLook_Changed">
+                        <ComboBoxItem Content="Automatic" Tag="Auto" />
+                        <ComboBoxItem Content="PlayStation" Tag="PlayStation" />
+                        <ComboBoxItem Content="Xbox" Tag="Xbox" />
+                    </ComboBox>
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Open in any text field" Description="Show the keyboard by itself when a text box in any app gets focus while you are using the controller, and hide it again when you move off the text. Clicking a text box with the mouse doesn't open it. Everything is checked on this PC.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE70F;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="KeyboardAutoToggle" Toggled="KeyboardAuto_Toggled" />
+                </controls:SettingsCard>
                 <!-- Quick menu: size and position of the wheel -->
                 <TextBlock Text="Quick menu" Style="{StaticResource DxoSectionTitle}" Margin="0,16,0,4" />
                 <controls:SettingsCard Header="Size" Description="How big the quick menu's wheel is drawn. 70% is the normal size.">
@@ -118,47 +248,83 @@
                     <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE768;" /></controls:SettingsCard.HeaderIcon>
                     <Button Content="Show the menu" Click="QuickMenuShow_Click" />
                 </controls:SettingsCard>
-            <controls:SettingsCard Header="Look games up online"
-                                   Description="When you add a game, suggest matches as you type and fill in its details and pictures; and find a backdrop for games that have none. DXO contacts Steam's store (and SteamGridDB and RAWG if you add keys below) only at those moments, and keeps the pictures on this PC.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="OnlineToggle" Toggled="Online_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="SteamGridDB key (optional)"
-                                   Description="Better backdrops and covers, and games Steam doesn't sell. Free: sign in at steamgriddb.com, then Preferences, API. The key is saved on this PC only.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D7;" /></controls:SettingsCard.HeaderIcon>
-                <PasswordBox x:Name="SgdbKeyBox" Width="260" PlaceholderText="Paste your key" LostFocus="Keys_LostFocus" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="RAWG key (optional)"
-                                   Description="Details for games Steam doesn't know. Free for personal use: Get API Key at rawg.io/apidocs. The key is saved on this PC only.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D7;" /></controls:SettingsCard.HeaderIcon>
-                <PasswordBox x:Name="RawgKeyBox" Width="260" PlaceholderText="Paste your key" LostFocus="Keys_LostFocus" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Low battery warning"
-                                   Description="A Windows notification when a controller drops to 20%, and again at 10%, so it doesn't die mid-game. Set a profile's light bar to &quot;Battery level&quot; to see the charge on the pad itself.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE850;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="BatteryToggle" Toggled="Battery_Toggled" />
-            </controls:SettingsCard>
+            </StackPanel>
 
-            <TextBlock Text="Games page" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard Header="Tile size" Description="How big the game covers are in the Games row. 100% is the normal size.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></controls:SettingsCard.HeaderIcon>
-                <Slider x:Name="TileSizeSlider" Width="220" Minimum="75" Maximum="150" StepFrequency="5" ValueChanged="TileSize_Changed" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Living backdrop" Description="The game's artwork slowly zooms and drifts behind the page, so it feels alive.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE91B;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="LivingToggle" Toggled="GamesPage_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Animated backgrounds" Description="Play a game's animated background (a GIF or short video you add under Game details, Edit) instead of its picture. Muted, and only for the highlighted game.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE714;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="AnimatedToggle" Toggled="GamesPage_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Several backgrounds" Description="DXO keeps up to three backgrounds per game. Pick one: choose your favourite on the game's details screen. Slideshow: they fade from one to the next.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B9;" /></controls:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="BackdropModeBox" Width="160" SelectionChanged="BackdropMode_Changed">
-                    <ComboBoxItem Content="Pick one" Tag="Pick" />
-                    <ComboBoxItem Content="Slideshow" Tag="Slideshow" />
-                </ComboBox>
-            </controls:SettingsCard>
+            <!-- ===== Appearance ===== -->
+            <StackPanel x:Name="CatAppearance" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE790;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Appearance" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="How DXO looks and moves: the sidebar order and animation speed." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="Sidebar order"
+                                       Description="Choose the order of the page icons in the sidebar. You can also drag an icon, right-click it, press Alt+Up or Alt+Down on it, or highlight it with the controller and press Options, then use the D-pad. Settings always stays at the bottom.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8CB;" /></controls:SettingsCard.HeaderIcon>
+                    <Button x:Name="ResetNavButton" Click="ResetNav_Click" AutomationProperties.Name="Reset sidebar order to default">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE7A7;" FontSize="13" />
+                            <TextBlock Text="Reset to default" />
+                        </StackPanel>
+                    </Button>
+                </controls:SettingsCard>
+                <!-- One row per sidebar page, filled in code: icon, name, position, Up / Down -->
+                <StackPanel x:Name="NavOrderList" Spacing="2" Margin="48,0,0,6" />
+                <controls:SettingsCard Header="Window animation scale" Description="The controller card growing out of a pill and closing again.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE737;" /></controls:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="WindowScaleBox" Width="160" SelectionChanged="Scale_Changed" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Transition animation scale" Description="Moving from one page to another.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8AB;" /></controls:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="TransitionScaleBox" Width="160" SelectionChanged="Scale_Changed" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Animator duration scale" Description="Smaller fades, such as the card's contents and the dimmed background.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE916;" /></controls:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="AnimatorScaleBox" Width="160" SelectionChanged="Scale_Changed" />
+                </controls:SettingsCard>
+            </StackPanel>
+
+            <!-- ===== Games page ===== -->
+            <StackPanel x:Name="CatGames" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE768;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Games page" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="Tiles and backgrounds on the Play page." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="Tile size" Description="How big the game covers are in the Games row. 100% is the normal size.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></controls:SettingsCard.HeaderIcon>
+                    <Slider x:Name="TileSizeSlider" Width="220" Minimum="75" Maximum="150" StepFrequency="5" ValueChanged="TileSize_Changed" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Living backdrop" Description="The game's artwork slowly zooms and drifts behind the page, so it feels alive.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE91B;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="LivingToggle" Toggled="GamesPage_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Animated backgrounds" Description="Play a game's animated background (a GIF or short video you add under Game details, Edit) instead of its picture. Muted, and only for the highlighted game.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE714;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="AnimatedToggle" Toggled="GamesPage_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Several backgrounds" Description="DXO keeps up to three backgrounds per game. Pick one: choose your favourite on the game's details screen. Slideshow: they fade from one to the next.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B9;" /></controls:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="BackdropModeBox" Width="160" SelectionChanged="BackdropMode_Changed">
+                        <ComboBoxItem Content="Pick one" Tag="Pick" />
+                        <ComboBoxItem Content="Slideshow" Tag="Slideshow" />
+                    </ComboBox>
+                </controls:SettingsCard>
                 <controls:SettingsCard Header="Theme"
                                        Description="Dark is DXO's Obsidian look; Light is the same monochrome style on white. Takes effect the next time DXO starts.">
                     <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></controls:SettingsCard.HeaderIcon>
@@ -173,59 +339,123 @@
                         </Button>
                     </StackPanel>
                 </controls:SettingsCard>
+            </StackPanel>
 
-            <TextBlock Text="Animations" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard Header="Window animation scale" Description="The controller card growing out of a pill and closing again.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE737;" /></controls:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="WindowScaleBox" Width="160" SelectionChanged="Scale_Changed" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Transition animation scale" Description="Moving from one page to another.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8AB;" /></controls:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="TransitionScaleBox" Width="160" SelectionChanged="Scale_Changed" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Animator duration scale" Description="Smaller fades, such as the card's contents and the dimmed background.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE916;" /></controls:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="AnimatorScaleBox" Width="160" SelectionChanged="Scale_Changed" />
-            </controls:SettingsCard>
+            <!-- ===== App and startup ===== -->
+            <StackPanel x:Name="CatApp" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE7E8;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="App and startup" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="Starting with Windows, the tray, and where your files live." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="Start with Windows" Description="DXO starts in the tray when you sign in, so your controller is ready straight away.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7E8;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="StartToggle" Toggled="Start_Toggled" />
+                </controls:SettingsCard>
+                <TextBlock x:Name="StartNote" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" Margin="4,0,0,4" />
+                <controls:SettingsCard Header="Close to tray" Description="Closing the window keeps DXO running in the tray. Right-click the tray icon to exit.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8A7;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="CloseToggle" Toggled="Tray_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Minimise to tray" Description="Minimising hides DXO in the tray instead of the taskbar.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE921;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="MinToggle" Toggled="Tray_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Profiles folder" Description="Where your profile TOML files live." IsClickEnabled="True" Click="OpenProfiles_Click">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></controls:SettingsCard.HeaderIcon>
+                </controls:SettingsCard>
+            </StackPanel>
 
-            <TextBlock Text="App" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard Header="Start with Windows" Description="DXO starts in the tray when you sign in, so your controller is ready straight away.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7E8;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="StartToggle" Toggled="Start_Toggled" />
-            </controls:SettingsCard>
-            <TextBlock x:Name="StartNote" Style="{StaticResource DxoCaption}" TextWrapping="Wrap" Margin="4,0,0,4" />
-            <controls:SettingsCard Header="Close to tray" Description="Closing the window keeps DXO running in the tray. Right-click the tray icon to exit.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8A7;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="CloseToggle" Toggled="Tray_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Minimise to tray" Description="Minimising hides DXO in the tray instead of the taskbar.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE921;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="MinToggle" Toggled="Tray_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Profiles folder" Description="Where your profile TOML files live." IsClickEnabled="True" Click="OpenProfiles_Click">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></controls:SettingsCard.HeaderIcon>
-            </controls:SettingsCard>
+            <!-- ===== Online lookups ===== -->
+            <StackPanel x:Name="CatOnline" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE774;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Online lookups" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="Game details and artwork from the internet. Off means DXO never looks them up; keys stay on this PC." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="Look games up online"
+                                       Description="When you add a game, suggest matches as you type and fill in its details and pictures; and find a backdrop for games that have none. DXO contacts Steam's store (and SteamGridDB and RAWG if you add keys below) only at those moments, and keeps the pictures on this PC.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="OnlineToggle" Toggled="Online_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="SteamGridDB key (optional)"
+                                       Description="Better backdrops and covers, and games Steam doesn't sell. Free: sign in at steamgriddb.com, then Preferences, API. The key is saved on this PC only.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D7;" /></controls:SettingsCard.HeaderIcon>
+                    <PasswordBox x:Name="SgdbKeyBox" Width="260" PlaceholderText="Paste your key" LostFocus="Keys_LostFocus" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="RAWG key (optional)"
+                                       Description="Details for games Steam doesn't know. Free for personal use: Get API Key at rawg.io/apidocs. The key is saved on this PC only.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D7;" /></controls:SettingsCard.HeaderIcon>
+                    <PasswordBox x:Name="RawgKeyBox" Width="260" PlaceholderText="Paste your key" LostFocus="Keys_LostFocus" />
+                </controls:SettingsCard>
+            </StackPanel>
 
-            <TextBlock Text="Updates" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard Header="Look for updates at"
-                                   Description="A public GitHub repo (owner/name), or the https address of a JSON file with version and url.">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></controls:SettingsCard.HeaderIcon>
-                <TextBox x:Name="UpdateSourceBox" Width="280" PlaceholderText="owner/repo or https://..." LostFocus="UpdateSource_LostFocus" />
-            </controls:SettingsCard>
-            <controls:SettingsCard Header="Check when DXO starts">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE895;" /></controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="UpdateToggle" Toggled="UpdateToggle_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard x:Name="UpdateCard" Header="Check now">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE72C;" /></controls:SettingsCard.HeaderIcon>
-                <Button x:Name="CheckButton" Content="Check for updates" Click="CheckUpdates_Click" />
-            </controls:SettingsCard>
+            <!-- ===== Updates ===== -->
+            <StackPanel x:Name="CatUpdates" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE895;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Updates" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="Where and when DXO checks for a new version." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="Look for updates at"
+                                       Description="A public GitHub repo (owner/name), or the https address of a JSON file with version and url.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></controls:SettingsCard.HeaderIcon>
+                    <TextBox x:Name="UpdateSourceBox" Width="280" PlaceholderText="owner/repo or https://..." LostFocus="UpdateSource_LostFocus" />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Check when DXO starts">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE895;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="UpdateToggle" Toggled="UpdateToggle_Toggled" />
+                </controls:SettingsCard>
+                <controls:SettingsCard x:Name="UpdateCard" Header="Check now">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE72C;" /></controls:SettingsCard.HeaderIcon>
+                    <Button x:Name="CheckButton" Content="Check for updates" Click="CheckUpdates_Click" />
+                </controls:SettingsCard>
+            </StackPanel>
 
-            <TextBlock Text="About" Style="{StaticResource DxoSectionTitle}" />
-            <controls:SettingsCard Header="About DXO" Description="Version, licences and the drivers DXO builds on."
-                                   IsClickEnabled="True" Click="About_Click">
-                <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE946;" /></controls:SettingsCard.HeaderIcon>
-            </controls:SettingsCard>
+            <!-- ===== About ===== -->
+            <StackPanel x:Name="CatAbout" Spacing="4">
+                <Grid ColumnSpacing="12" Margin="0,24,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE946;" FontSize="16" Foreground="{StaticResource DxoWhite}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="About" Style="{StaticResource DxoSectionTitle}" Margin="0" />
+                        <TextBlock Text="Version, licences and credits." Style="{StaticResource DxoCaption}" />
+                    </StackPanel>
+                </Grid>
+                <controls:SettingsCard Header="About DXO" Description="Version, licences and the drivers DXO builds on."
+                                       IsClickEnabled="True" Click="About_Click">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE946;" /></controls:SettingsCard.HeaderIcon>
+                </controls:SettingsCard>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Page>

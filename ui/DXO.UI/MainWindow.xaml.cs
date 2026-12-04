@@ -130,7 +130,8 @@ public sealed partial class MainWindow : Window
         Device.PadsChanged += OnPadsChanged;
         Device.WindowToggleRequested += ToggleWindow;
         Device.LowBattery += OnLowBattery;
-        Nav.SelectedItem = Nav.MenuItems[0];
+        InitNavOrder(); // the player's sidebar order (MainWindow.NavOrder.cs)
+        Select("home");
         VersionText.Text = $"v{App.Version}";
         ShowDriverStatus();
         Root.Loaded += OnFirstShown;
@@ -683,6 +684,7 @@ public sealed partial class MainWindow : Window
     /// grabs focus so you can see where you are.
     public void NavDirection(FocusNavigationDirection dir)
     {
+        if (NavMoveDirection(dir)) return; // moving a sidebar icon
         if (EnsureFocus()) return;
         // A focused slider or number box eats the along-axis direction to change
         // its value; the cross-axis direction falls through and moves focus off it.
@@ -830,6 +832,7 @@ public sealed partial class MainWindow : Window
     /// Cross / A: activate the focused control (button, toggle, list item, combo).
     public void NavActivate()
     {
+        if (EndNavMove()) return; // Cross: done moving a sidebar icon
         if (FocusManager.GetFocusedElement(Root.XamlRoot) is not FrameworkElement el) return;
         // Cross on a game tile opens its details.
         if (ContentFrame.Content is LibraryPage games && games.ActivateFocused(el)) return;
@@ -853,6 +856,7 @@ public sealed partial class MainWindow : Window
     /// Circle / B: close the controller card, else bounce focus to the menu.
     public void NavBack()
     {
+        if (EndNavMove()) return; // Circle: done moving a sidebar icon
         if (_cardOpen) { CloseCard(); return; }
         if (ContentFrame.Content is LibraryPage games && games.CloseDetails()) return; // back out of a game's details
         // One level up each time: a page's tabs first, then the sidebar.
@@ -863,6 +867,7 @@ public sealed partial class MainWindow : Window
     /// Bumpers: previous/next tab on Profiles, otherwise previous/next page.
     public void NavCycle(int step)
     {
+        if (_moveTag is not null) { MoveNavItem(_moveTag, step, focus: true); return; } // bumpers move the icon too
         if (ContentFrame.Content is ProfileEditorPage editor) { editor.CycleTab(step); return; }
         if (ContentFrame.Content is ControllersPage hub) { hub.CycleTab(step); return; }
         if (ContentFrame.Content is ChordsPage shortcuts) { shortcuts.CycleMode(); return; }
@@ -874,14 +879,20 @@ public sealed partial class MainWindow : Window
         Nav.SelectedItem = items[((i + step) % items.Count + items.Count) % items.Count];
     }
 
-    /// Options / Menu. The menu is locked to its icons-only strip, so the
-    /// button belongs to the page: on Games it opens the highlighted game's details.
+    /// Options / Menu. On a highlighted sidebar icon it starts (or finishes)
+    /// moving that icon. Otherwise the button belongs to the page: on Games it
+    /// opens the highlighted game's details.
     public void NavTogglePane()
     {
+        if (ToggleNavMove()) return;
         if (ContentFrame.Content is LibraryPage games) games.ToggleDetails();
     }
 
-    public void NavHome() => Select("home");
+    public void NavHome()
+    {
+        EndNavMove();
+        Select("home");
+    }
 
     /// Right stick: scroll the focused list.
     public void NavScroll(double dy)
@@ -939,6 +950,8 @@ public sealed partial class MainWindow : Window
 
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        if (_reorderingNav) return; // the sidebar was reordered: same page, nothing to load
+        EndNavMove();
         if (args.IsSettingsSelected) { Go(typeof(SettingsPage)); return; }
 
         switch (args.SelectedItemContainer?.Tag as string)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Security;
@@ -100,6 +101,9 @@ public sealed class AppSettings
     public string RawgKey { get; set; } = "";
     /// Warn (a Windows notification) when a controller's battery runs low.
     public bool LowBatteryWarning { get; set; } = true;
+    /// Sidebar: the order of the page icons, by their tags (home, games...).
+    /// Empty = DXO's default order. Pages missing from the list keep their default spot.
+    public List<string> NavOrder { get; set; } = new();
     /// Community profile hub: the https address of its index.json. "" = off;
     /// new installs start on DXO's own hub
     /// (DXO contacts it only while the Community page is open).

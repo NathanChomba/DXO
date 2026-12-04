@@ -25,7 +25,10 @@
 
         <!-- ===== Menu + content =====
              Six places: Home, Play, Controllers, Profiles, Shortcuts, Settings.
-             A narrow icon rail, as in v0.3: each icon's name shows as a tooltip. -->
+             A narrow icon rail, as in v0.3: each icon's name shows as a tooltip.
+             The player can reorder these icons (drag, right-click, Alt+Up/Down,
+             Options on the controller, or Settings > Appearance). The order below
+             is DXO's default; MainWindow applies the saved order at start. -->
         <NavigationView x:Name="Nav" Grid.Row="1"
                         PaneDisplayMode="LeftCompact"
                         CompactPaneLength="56"
@@ -33,7 +36,8 @@
                         IsSettingsVisible="True"
                         IsPaneToggleButtonVisible="False"
                         IsPaneOpen="False"
-                        SelectionChanged="Nav_SelectionChanged">
+                        SelectionChanged="Nav_SelectionChanged"
+                        PreviewKeyDown="Nav_PreviewKeyDown">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Home" ToolTipService.ToolTip="Home" Tag="home">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
@@ -192,6 +196,16 @@
                 <FontIcon Glyph="&#xE7FC;" FontSize="14" Foreground="{StaticResource DxoAccent}" />
                 <TextBlock Text="Press the D-pad or left stick to start  ·  Cross selects  ·  Circle goes back"
                            FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- Sidebar move mode: shown while a menu icon is being moved with the controller or keyboard -->
+        <Border x:Name="MoveCue" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,56"
+                Padding="14,8" CornerRadius="16" BorderThickness="1" IsHitTestVisible="False" Visibility="Collapsed"
+                Background="{StaticResource DxoSurfaceLow}" BorderBrush="{StaticResource DxoAccent}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE8CB;" FontSize="14" Foreground="{StaticResource DxoAccent}" />
+                <TextBlock x:Name="MoveCueText" FontSize="12" VerticalAlignment="Center" />
             </StackPanel>
         </Border>
 
