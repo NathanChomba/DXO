@@ -875,7 +875,7 @@ public sealed partial class MainWindow : Window
     /// Old page tags that are now tabs of the Profiles page.
     private static readonly Dictionary<string, string> EditorTabs = new()
     {
-        ["mappings"] = "buttons", ["mouse"] = "mouse", ["motion"] = "motion",
+        ["mappings"] = "buttons", ["sticks"] = "sticks", ["mouse"] = "mouse", ["motion"] = "motion",
         ["haptics"] = "rumble", ["triggers"] = "triggers", ["lighting"] = "lighting",
         ["community"] = "community", ["library"] = "library",
     };

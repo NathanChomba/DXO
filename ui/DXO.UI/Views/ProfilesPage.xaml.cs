@@ -4,11 +4,10 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using DXO.UI.Native;
 using DXO.UI.Services;
@@ -22,225 +21,254 @@ public sealed class ProfileEntry
 {
     public string Path { get; init; } = "";
     public ProfileModel Model { get; set; } = new();
-    public bool IsActive { get; set; }
-    public string Title => Model.Name + (IsActive ? "  •  active" : "");
-    public string Subtitle => Model.MatchProcess.Count == 0 ? "Manual" : string.Join(", ", Model.MatchProcess);
+    /// Players running it right now, e.g. [1, 3].
+    public List<int> Players { get; init; } = new();
+    public bool IsActive => Players.Count > 0;
+    public string Badge => Players.Count == 0 ? "" : "Active · " + string.Join(", ", Players.Select(p => "P" + p));
+    public Visibility BadgeVisibility => IsActive ? Visibility.Visible : Visibility.Collapsed;
+    public string Subtitle
+    {
+        get
+        {
+            var parts = new List<string>();
+            int remaps = Model.Bindings.Count + Model.Remap.Count(r => r.Count == 2) + Model.Chords.Count;
+            if (remaps > 0) parts.Add(remaps == 1 ? "1 remap" : $"{remaps} remaps");
+            if (Model.LeftStick.Curve.Type != "linear" || Model.RightStick.Curve.Type != "linear") parts.Add("custom stick curve");
+            if (Model.Gyro.ToMouse) parts.Add("gyro aim");
+            int games = Model.MatchProcess.Count;
+            if (games > 0) parts.Add(games == 1 ? "1 linked game" : $"{games} linked games");
+            return parts.Count == 0 ? "No changes" : string.Join(" · ", parts);
+        }
+    }
+    public string Glyph => Model.Gyro.ToMouse || Model.Mouse.Touchpad ? "\uE962" : Model.MatchProcess.Count > 0 ? "\uE7FC" : "\uE81E";
 }
 
+/// One connected controller in the "Running on" list.
+public sealed class PadUse
+{
+    public int Slot { get; init; }
+    public string Label { get; init; } = "";
+    public bool Running { get; init; }
+    public string UseText => $"Use on P{Slot + 1}";
+    public Visibility RunningVisibility => Running ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility UseVisibility => Running ? Visibility.Collapsed : Visibility.Visible;
+}
+
+/// My profiles: list on the left with who runs what, the selected profile on
+/// the right. Rename and game links save as you make them; Use on Pn applies
+/// it to that controller right away.
 public sealed partial class ProfilesPage : Page
 {
-    private readonly ObservableCollection<ProfileEntry> _entries = new();
+    private readonly List<ProfileEntry> _all = new();
+    private readonly ObservableCollection<ProfileEntry> _shown = new();
     private ProfileEntry? _current;
     private bool _loading;
-    private bool _dirty;
-
 
     public ProfilesPage()
     {
-        // Building the XAML fires ValueChanged etc. (a slider with Minimum=0.5
-        // bumps its Value up from 0) before every control exists - ignore those.
         _loading = true;
         InitializeComponent();
         _loading = false;
-        List.ItemsSource = _entries;
+        List.ItemsSource = _shown;
     }
 
-    protected override void OnNavigatedTo(NavigationEventArgs e) => LoadList(selectName: null);
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        App.Device.PadsChanged += OnPadsChanged;
+        LoadList(selectName: null);
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Device.PadsChanged -= OnPadsChanged;
+
+    private void OnPadsChanged() => LoadList(_current?.Model.Name);
 
     // ================= list =================
 
-    private string ActiveName()
-    {
-        var json = App.Engine?.ActiveProfileJson ?? "";
-        return ProfileModel.FromJson(json)?.Name ?? "";
-    }
-
     private void LoadList(string? selectName)
     {
-        _entries.Clear();
-        string active = ActiveName();
-        Directory.CreateDirectory(App.ProfilesDir);
-        foreach (var file in Directory.GetFiles(App.ProfilesDir, "*.toml").OrderBy(f => f))
-        {
-            var model = ProfileModel.FromJson(DxoEngine.ProfileFileToJson(file));
-            if (model is null) continue; // unreadable file: skip, the engine logs why
-            _entries.Add(new ProfileEntry { Path = file, Model = model, IsActive = model.Name == active });
-        }
-        var pick = _entries.FirstOrDefault(x => x.Model.Name == (selectName ?? active)) ?? _entries.FirstOrDefault();
+        _all.Clear();
+        var pads = App.Device.Pads.ToList();
+        foreach (var (path, model) in ProfileStore.All())
+            _all.Add(new ProfileEntry
+            {
+                Path = path, Model = model,
+                Players = pads.Where(p => p.Profile == model.Name).Select(p => p.Slot + 1).ToList(),
+            });
+        var sel = pads.FirstOrDefault(p => p.IsSelected) ?? pads.FirstOrDefault();
+        ApplyFilter(selectName ?? sel?.Profile ?? ProfileStore.Active()?.Name);
+    }
+
+    private void ApplyFilter(string? selectName)
+    {
+        string q = SearchBox.Text.Trim();
+        bool linked = FilterLinked.IsChecked == true;
+        _loading = true;
+        _shown.Clear();
+        foreach (var e in _all
+                     .Where(x => q.Length == 0 || x.Model.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
+                     .Where(x => !linked || x.Model.MatchProcess.Count > 0)
+                     .OrderByDescending(x => x.IsActive).ThenBy(x => x.Model.Name, StringComparer.OrdinalIgnoreCase))
+            _shown.Add(e);
+        var pick = _shown.FirstOrDefault(x => x.Model.Name == selectName) ?? _shown.FirstOrDefault();
         List.SelectedItem = pick;
-        if (pick is null) ShowEditor(null);
+        _loading = false;
+        ShowDetail(pick);
     }
 
-    private async void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void Search_Changed(object sender, TextChangedEventArgs e) => ApplyFilter(_current?.Model.Name);
+
+    private void Filter_Click(object sender, RoutedEventArgs e)
     {
-        var next = List.SelectedItem as ProfileEntry;
-        if (next == _current) return;
-        if (_dirty && _current is not null && !await ConfirmDiscard())
-        {
-            _loading = true; List.SelectedItem = _current; _loading = false;
-            return;
-        }
-        ShowEditor(next);
+        bool linked = ReferenceEquals(sender, FilterLinked);
+        FilterLinked.IsChecked = linked;
+        FilterAll.IsChecked = !linked;
+        ApplyFilter(_current?.Model.Name);
     }
 
-    private async System.Threading.Tasks.Task<bool> ConfirmDiscard()
+    private void List_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var d = new ContentDialog
-        {
-            XamlRoot = XamlRoot, Title = "Discard unsaved changes?",
-            Content = $"Changes to \"{_current?.Model.Name}\" haven't been saved.",
-            PrimaryButtonText = "Discard", CloseButtonText = "Keep editing", DefaultButton = ContentDialogButton.Close,
-        };
-        return await d.ShowAsync() == ContentDialogResult.Primary;
+        if (_loading) return;
+        ShowDetail(List.SelectedItem as ProfileEntry);
     }
 
-    // ================= editor <-> model =================
+    // ================= detail =================
 
-    private void ShowEditor(ProfileEntry? entry)
+    private void ShowDetail(ProfileEntry? entry)
     {
         _current = entry;
-        Editor.Visibility = entry is null ? Visibility.Collapsed : Visibility.Visible;
-        SaveButton.IsEnabled = UseButton.IsEnabled = DuplicateButton.IsEnabled = DeleteButton.IsEnabled = entry is not null;
-        if (entry is null) { StatusText.Text = "No profiles yet. Click New."; return; }
-
+        Detail.Visibility = entry is null ? Visibility.Collapsed : Visibility.Visible;
+        EmptyText.Visibility = entry is null ? Visibility.Visible : Visibility.Collapsed;
+        if (entry is null) return;
         var m = entry.Model;
         _loading = true;
         NameBox.Text = m.Name;
         GamesBox.Text = string.Join(", ", m.MatchProcess);
-        LoadStick(m.LeftStick, LDead, LOuter, LCurve, LCurveParam, LInvert, LAnti);
-        LoadStick(m.RightStick, RDead, ROuter, RCurve, RCurveParam, RInvert, RAnti);
-        TrigDead.Value = m.TriggerDeadzone;
-        MappingsSummary.Text = ButtonCatalog.Summary(m);
-        MappingsCard.Header = entry.IsActive ? "Button mappings" : "Button mappings (opens this profile on the Mappings page)";
-        var c = ColorHelper.FromArgb(255, (byte)m.Lightbar[0], (byte)m.Lightbar[1], (byte)m.Lightbar[2]);
-        LightPicker.Color = c;
-        ColorSwatch.Background = new SolidColorBrush(c);
-        RumbleToggle.IsOn = m.RumblePassthrough;
         _loading = false;
-        SetDirty(false);
-        EditorScroll.ChangeView(null, 0, null, true);
+
+        var pads = App.Device.Pads.ToList();
+        PadRows.ItemsSource = pads.Select(p => new PadUse { Slot = p.Slot, Label = $"P{p.Number} · {p.Name}", Running = p.Profile == m.Name }).ToList();
+        NoPads.Visibility = pads.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        int remaps = m.Bindings.Count + m.Remap.Count(r => r.Count == 2) + m.Chords.Count;
+        SumButtons.Text = remaps == 0 ? "None" : remaps.ToString();
+        SumSticks.Text = StickSummary(m);
+        SumTriggers.Text = $"from {m.TriggerDeadzone * 100:0}%";
+        SumMotion.Text = m.Gyro.ToMouse ? "Gyro aim" : m.Gyro.CemuhookServer ? "Cemuhook" : "Off";
+        DeleteButton.IsEnabled = !entry.IsActive;
+        ToolTipService.SetToolTip(DeleteButton, entry.IsActive ? "Switch its controllers to another profile first" : "Delete this profile");
     }
 
-    /// Curve box: 0 linear, 1 power, 2 smooth, 3-5 presets (they fill in a
-    /// power curve), 6 = a hand-written curve from the file, kept as it is.
-    private const int CurveCustom = 6;
-    private static readonly double[] PresetExponent = { 1.8, 0.6, 1.3 }; // precision, aggressive, gentle
-
-    private static void LoadStick(StickModel s, Slider dead, Slider outer, ComboBox curve, Slider param, ToggleSwitch invert, Slider anti)
+    private static string StickSummary(ProfileModel m)
     {
-        dead.Value = s.Deadzone;
-        outer.Value = s.Outer;
-        curve.SelectedIndex = s.Curve.Type switch { "power" => 1, "smooth" => 2, "linear" => 0, _ => CurveCustom };
-        ConfigureCurveParam(curve, param);
-        param.Value = s.Curve.Type switch
-        {
-            "power" => s.Curve.Exponent ?? 1.5,
-            "smooth" => s.Curve.Amount ?? 0.4,
-            _ => param.Minimum,
-        };
-        invert.IsOn = s.InvertY;
-        anti.Value = Math.Clamp(s.AntiDeadzone, 0, 0.4);
+        static string One(StickModel s) => s.Curve.Type switch { "linear" => "", "smooth" => "smooth", "power" => (s.Curve.Exponent ?? 1) >= 1 ? "precise" : "fast", _ => "custom" };
+        string l = One(m.LeftStick), r = One(m.RightStick);
+        if (l.Length == 0 && r.Length == 0) return "Linear";
+        if (l == r) return $"Both {l}";
+        return string.Join(", ", new[] { l.Length > 0 ? $"L {l}" : "", r.Length > 0 ? $"R {r}" : "" }.Where(x => x.Length > 0));
     }
 
-    /// Power uses an exponent (0.2-3), Smooth a blend amount (0-1), Linear none.
-    private static void ConfigureCurveParam(ComboBox curve, Slider param)
+    // ---- rename and games: saved as you go ----
+
+    private void NameBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        switch (curve.SelectedIndex)
+        if (e.Key != Windows.System.VirtualKey.Enter) return;
+        Rename();
+        e.Handled = true;
+    }
+
+    private void NameBox_LostFocus(object sender, RoutedEventArgs e) => Rename();
+
+    private void Rename()
+    {
+        if (_loading || _current is null) return;
+        string name = NameBox.Text.Trim();
+        string old = _current.Model.Name;
+        if (name.Length == 0 || name == old) { NameBox.Text = old; return; }
+        string newPath = FileFor(name);
+        if (!string.Equals(newPath, _current.Path, StringComparison.OrdinalIgnoreCase) && File.Exists(newPath))
         {
-            case 1: param.Minimum = 0.2; param.Maximum = 3; param.StepFrequency = 0.05; param.IsEnabled = true; break;
-            case 2: param.Minimum = 0; param.Maximum = 1; param.StepFrequency = 0.05; param.IsEnabled = true; break;
-            default: param.IsEnabled = false; break;
+            StatusText.Text = $"Another profile is already called \"{name}\".";
+            NameBox.Text = old;
+            return;
         }
+        var m = _current.Model.Clone();
+        m.Name = name;
+        if (!DxoEngine.ProfileJsonToFile(m.ToJson(), newPath)) { StatusText.Text = "Couldn't rename: the engine rejected this profile."; return; }
+        if (!string.Equals(newPath, _current.Path, StringComparison.OrdinalIgnoreCase) && File.Exists(_current.Path)) File.Delete(_current.Path);
+        App.Engine?.ReloadProfiles();
+        // Controllers running it keep running it, under the new name.
+        ReapplyOnPads(old, m);
+        StatusText.Text = $"Renamed to \"{name}\".";
+        LoadList(name);
     }
 
-    private ProfileModel ReadEditor()
+    private void GamesBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        var m = _current!.Model.Clone(); // keeps fields this page doesn't edit (gyro, LEDs...)
-        m.Name = string.IsNullOrWhiteSpace(NameBox.Text) ? "Untitled" : NameBox.Text.Trim();
-        m.MatchProcess = GamesBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(x => x.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? x : x + ".exe").Distinct().ToList();
-        m.LeftStick = ReadStick(m.LeftStick, LDead, LOuter, LCurve, LCurveParam, LInvert, LAnti);
-        m.RightStick = ReadStick(m.RightStick, RDead, ROuter, RCurve, RCurveParam, RInvert, RAnti);
-        m.TriggerDeadzone = (float)TrigDead.Value;
-        var c = LightPicker.Color;
-        m.Lightbar = new[] { (int)c.R, c.G, c.B };
-        m.RumblePassthrough = RumbleToggle.IsOn;
-        return m;
+        if (e.Key != Windows.System.VirtualKey.Enter) return;
+        SaveGames();
+        e.Handled = true;
     }
 
-    private static StickModel ReadStick(StickModel was, Slider dead, Slider outer, ComboBox curve, Slider param, ToggleSwitch invert, Slider anti) => new()
+    private void GamesBox_LostFocus(object sender, RoutedEventArgs e) => SaveGames();
+
+    private void SaveGames()
     {
-        Deadzone = (float)dead.Value,
-        Outer = (float)Math.Max(outer.Value, dead.Value + 0.05),
-        InvertY = invert.IsOn,
-        AntiDeadzone = (float)Math.Round(anti.Value, 2),
-        Curve = curve.SelectedIndex switch
+        if (_loading || _current is null) return;
+        var list = GamesBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => x.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? x : x + ".exe").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (list.SequenceEqual(_current.Model.MatchProcess)) return;
+        var m = _current.Model.Clone();
+        m.MatchProcess = list;
+        if (!DxoEngine.ProfileJsonToFile(m.ToJson(), _current.Path)) { StatusText.Text = "Couldn't save the game list."; return; }
+        App.Engine?.ReloadProfiles(); // per-game switching sees it now
+        ReapplyOnPads(m.Name, m);
+        StatusText.Text = list.Count == 0 ? "Switches by hand only." : $"Switches when {string.Join(", ", list)} starts.";
+        LoadList(m.Name);
+    }
+
+    /// Re-send a changed profile to every controller running it, then put the selection back.
+    private static void ReapplyOnPads(string runningName, ProfileModel m)
+    {
+        var pads = App.Device.Pads.Where(p => p.Profile == runningName).ToList();
+        if (pads.Count == 0 || App.Engine is not { } eng) return;
+        int sel = eng.SelectedPad;
+        foreach (var p in pads)
         {
-            1 => new CurveModel { Type = "power", Exponent = (float)param.Value },
-            2 => new CurveModel { Type = "smooth", Amount = (float)param.Value },
-            CurveCustom => was.Curve, // not editable here: keep what the file says
-            _ => new CurveModel { Type = "linear" },
-        },
-    };
+            App.Device.SelectPad(p.Slot);
+            if (eng.SetActiveProfileJson(m.ToJson())) p.Profile = m.Name;
+        }
+        App.Device.SelectPad(sel);
+    }
 
-    // ================= remap rows =================
+    // ---- use, edit ----
 
-    /// Mappings are edited on their own page, which works on the active
-    /// profile: make this one active (saving it first), then go there.
-    private void EditMappings_Click(object sender, RoutedEventArgs e)
+    private void UseOn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_current is null || (sender as FrameworkElement)?.Tag is not int slot) return;
+        App.Device.SelectPad(slot);
+        if (App.Engine?.SetActiveProfileJson(_current.Model.ToJson()) != true) { StatusText.Text = "Couldn't switch that controller."; return; }
+        if (App.Device.Pads.FirstOrDefault(p => p.Slot == slot) is { } pad) pad.Profile = _current.Model.Name;
+        App.Device.ProfileName = _current.Model.Name;
+        StatusText.Text = $"P{slot + 1} now runs \"{_current.Model.Name}\".";
+        LoadList(_current.Model.Name);
+    }
+
+    /// The editor tabs work on the selected controller's profile: run this one there first.
+    private void Edit_Click(object sender, RoutedEventArgs e)
     {
         if (_current is null) return;
-        if (!_current.IsActive || _dirty)
+        var sel = App.Device.Pads.FirstOrDefault(p => p.IsSelected) ?? App.Device.Pads.FirstOrDefault();
+        if (sel is not null && sel.Profile != _current.Model.Name)
         {
-            var m = Save();
-            if (m is null) return;
-            if (App.Engine?.SetActiveProfileJson(m.ToJson()) != true) { StatusText.Text = "Couldn't activate this profile."; return; }
-            _dirty = false;
+            App.Device.SelectPad(sel.Slot);
+            if (App.Engine?.SetActiveProfileJson(_current.Model.ToJson()) != true) { StatusText.Text = "Couldn't activate this profile."; return; }
+            sel.Profile = _current.Model.Name;
+            App.Device.ProfileName = _current.Model.Name;
         }
         MainWindow.NavigateTo("mappings");
     }
 
-    // ================= change tracking =================
-
-    private void SetDirty(bool d)
-    {
-        _dirty = d;
-        if (StatusText is null) return;
-        StatusText.Text = d ? "Unsaved changes" : (_current?.IsActive == true ? "This is the active profile" : "");
-    }
-
-    private void Text_Changed(object sender, TextChangedEventArgs e) { if (!_loading) SetDirty(true); }
-    private void Combo_Changed(object sender, SelectionChangedEventArgs e) { if (!_loading) SetDirty(true); }
-    private void Toggle_Changed(object sender, RoutedEventArgs e) { if (!_loading) SetDirty(true); }
-    private void Slider_Changed(object sender, RangeBaseValueChangedEventArgs e) { if (!_loading) SetDirty(true); }
-
-    private void Curve_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        var box = (ComboBox)sender;
-        var param = ReferenceEquals(sender, LCurve) ? LCurveParam : RCurveParam;
-        if (param is null) return; // still constructing
-        // A preset is a ready-made power curve: switch to Power and fill it in.
-        if (!_loading && box.SelectedIndex is >= 3 and < CurveCustom)
-        {
-            double exponent = PresetExponent[box.SelectedIndex - 3];
-            _loading = true;
-            box.SelectedIndex = 1;
-            ConfigureCurveParam(box, param);
-            param.Value = exponent;
-            _loading = false;
-            SetDirty(true);
-            return;
-        }
-        ConfigureCurveParam(box, param);
-        if (!_loading) SetDirty(true);
-    }
-
-    private void LightPicker_ColorChanged(ColorPicker sender, ColorChangedEventArgs args)
-    {
-        if (ColorSwatch is null) return;
-        ColorSwatch.Background = new SolidColorBrush(args.NewColor);
-        if (!_loading) SetDirty(true);
-    }
+    private void Shortcuts_Click(object sender, RoutedEventArgs e) => MainWindow.NavigateTo("chords");
 
     // ================= actions =================
 
@@ -248,49 +276,6 @@ public sealed partial class ProfilesPage : Page
     {
         var safe = new string(name.Select(ch => IOPath.GetInvalidFileNameChars().Contains(ch) ? '_' : ch).ToArray()).Trim();
         return IOPath.Combine(App.ProfilesDir, (safe.Length == 0 ? "profile" : safe) + ".toml");
-    }
-
-    /// Save the editor to disk. Returns the saved model, or null on failure.
-    private ProfileModel? Save()
-    {
-        if (_current is null) return null;
-        var m = ReadEditor();
-        string newPath = FileFor(m.Name);
-        if (!string.Equals(newPath, _current.Path, StringComparison.OrdinalIgnoreCase) && File.Exists(newPath))
-        {
-            StatusText.Text = $"Another profile is already called \"{m.Name}\".";
-            return null;
-        }
-        if (!DxoEngine.ProfileJsonToFile(m.ToJson(), newPath))
-        {
-            StatusText.Text = "Couldn't save: the engine rejected this profile.";
-            return null;
-        }
-        if (!string.Equals(newPath, _current.Path, StringComparison.OrdinalIgnoreCase) && File.Exists(_current.Path))
-            File.Delete(_current.Path); // renamed
-        App.Engine?.ReloadProfiles(); // per-game auto-switch sees the change
-        if (_current.IsActive) App.Engine?.SetActiveProfileJson(m.ToJson()); // keep the live one in sync
-        return m;
-    }
-
-    private void Save_Click(object sender, RoutedEventArgs e)
-    {
-        var m = Save();
-        if (m is null) return;
-        _dirty = false;
-        LoadList(m.Name);
-        StatusText.Text = "Saved";
-    }
-
-    private void Use_Click(object sender, RoutedEventArgs e)
-    {
-        var m = Save();
-        if (m is null) return;
-        if (App.Engine?.SetActiveProfileJson(m.ToJson()) != true) { StatusText.Text = "Saved, but couldn't activate it."; return; }
-        App.Device.ProfileName = m.Name;
-        _dirty = false;
-        LoadList(m.Name);
-        StatusText.Text = "Saved and active";
     }
 
     private void New_Click(object sender, RoutedEventArgs e) => CreateFrom(new ProfileModel(), "New profile");
@@ -309,15 +294,16 @@ public sealed partial class ProfilesPage : Page
         while (File.Exists(FileFor(name))) name = $"{baseName} {n++}";
         m.Name = name;
         if (!DxoEngine.ProfileJsonToFile(m.ToJson(), FileFor(name))) { StatusText.Text = "Couldn't create the profile."; return; }
-        _dirty = false;
         App.Engine?.ReloadProfiles();
         LoadList(name);
+        NameBox.Focus(FocusState.Programmatic);
+        NameBox.SelectAll();
     }
 
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (_current is null) return;
-        if (_current.IsActive) { StatusText.Text = "Switch to another profile before deleting the active one."; return; }
+        if (_current.IsActive) { StatusText.Text = "Switch its controllers to another profile before deleting it."; return; }
         var d = new ContentDialog
         {
             XamlRoot = XamlRoot, Title = $"Delete \"{_current.Model.Name}\"?", Content = "This can't be undone.",
@@ -325,7 +311,6 @@ public sealed partial class ProfilesPage : Page
         };
         if (await d.ShowAsync() != ContentDialogResult.Primary) return;
         File.Delete(_current.Path);
-        _dirty = false;
         App.Engine?.ReloadProfiles();
         LoadList(null);
     }
@@ -371,7 +356,6 @@ public sealed partial class ProfilesPage : Page
             if (!await ConfirmLaunches(ProfileTransfer.LaunchTargets(m), () => ProfileTransfer.StripLaunches(m))) return;
             string? name = ProfileTransfer.Add(m);
             if (name is null) { StatusText.Text = "Couldn't import that profile."; return; }
-            _dirty = false;
             LoadList(name);
             StatusText.Text = $"Imported as \"{name}\".";
         }
@@ -381,7 +365,6 @@ public sealed partial class ProfilesPage : Page
     private void Export_Click(object sender, RoutedEventArgs e)
     {
         if (_current is null) return;
-        if (_dirty) { StatusText.Text = "Save your changes first, then export."; return; }
         try
         {
             var dest = FileDialogs.Save("Export profile", IOPath.GetFileName(_current.Path), "toml", ("DXO profile", "*.toml"));
@@ -427,7 +410,6 @@ public sealed partial class ProfilesPage : Page
             if (!await ConfirmLaunches(targets, () => strip = true)) return;
 
             int n = ProfileTransfer.Restore(backup, strip, controllers);
-            _dirty = false;
             LoadList(null);
             StatusText.Text = $"Restored {n} profile{(n == 1 ? "" : "s")}.";
             if (controllers &&

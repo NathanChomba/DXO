@@ -34,11 +34,7 @@ public sealed partial class ProfileEditorPage : Page
         if (e.Parameter is string tab) LastTab = tab;
         ShowTab(LastTab);
 
-        // The controller strip stands in for the top bar here.
-        PadStrip.ItemsSource = App.Device.Pads;
         App.Device.PadsChanged += OnPadsChanged;
-        Main?.SetTopBarHidden(true);
-        AnimateStripIn();
         UpdateHeader();
     }
 
@@ -47,7 +43,6 @@ public sealed partial class ProfileEditorPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         App.Device.PadsChanged -= OnPadsChanged;
-        Main?.SetTopBarHidden(false);
         Inner.Navigate(typeof(Page), null, new SuppressNavigationTransitionInfo());
         Inner.BackStack.Clear();
     }
@@ -56,51 +51,7 @@ public sealed partial class ProfileEditorPage : Page
 
     private void OnPadsChanged() => UpdateHeader();
 
-    /// Click a pill, or land focus on it with the D-pad: edit that controller's profile.
-    private void StripPill_Click(object sender, RoutedEventArgs e) => SelectFromPill(sender);
-    private void StripPill_GotFocus(object sender, RoutedEventArgs e) => SelectFromPill(sender);
-
-    private void SelectFromPill(object sender)
-    {
-        if ((sender as FrameworkElement)?.DataContext is not PadViewModel pad || pad.IsSelected) return;
-        App.Device.SelectPad(pad.Slot); // pages follow the selected controller
-        UpdateHeader();
-    }
-
-    /// Double-click a pill: open its details card (rename, emulate-as, colour...).
-    private void StripPill_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
-    {
-        if (sender is FrameworkElement el && el.DataContext is PadViewModel pad)
-            Main?.OpenControllerCard(pad, el);
-    }
-
-    /// Slide + fade the strip down from the top bar's position.
-    private void AnimateStripIn()
-    {
-        StripHost.Opacity = 1;
-        StripShift.Y = 0;
-        if (App.Settings.TransitionAnimationScale <= 0 || App.Device.Pads.Count == 0) return;
-
-        // A positional glide needs a readable duration; the global "snappy" scale
-        // (0.3x) makes it pop, so floor it. One gentle ease, one direction: it
-        // drops into place from where the top bar was.
-        double ms = Math.Max(240, 260 * App.Settings.TransitionAnimationScale);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        StripHost.Opacity = 0;
-        StripShift.Y = -16;
-        var sb = new Storyboard();
-        var fade = new DoubleAnimation { From = 0, To = 1, Duration = TimeSpan.FromMilliseconds(ms), EasingFunction = ease };
-        Storyboard.SetTarget(fade, StripHost);
-        Storyboard.SetTargetProperty(fade, "Opacity");
-        var move = new DoubleAnimation { From = -16, To = 0, Duration = TimeSpan.FromMilliseconds(ms), EasingFunction = ease };
-        Storyboard.SetTarget(move, StripShift);
-        Storyboard.SetTargetProperty(move, "Y");
-        sb.Children.Add(fade);
-        sb.Children.Add(move);
-        sb.Begin();
-    }
-
-    /// Select a tab by tag (library, buttons, mouse, motion, rumble, triggers, lighting).
+    /// Select a tab by tag (library, buttons, sticks, mouse, motion, rumble, triggers, lighting).
     public void ShowTab(string tag)
     {
         var item = Tabs.Items.FirstOrDefault(i => (string)i.Tag == tag) ?? Tabs.Items[0];
@@ -138,6 +89,7 @@ public sealed partial class ProfileEditorPage : Page
         Type page = tag switch
         {
             "buttons" => typeof(MappingsPage),
+            "sticks" => typeof(SticksPage),
             "mouse" => typeof(MousePage),
             "motion" => typeof(MotionPage),
             "rumble" => typeof(HapticsPage),
@@ -201,6 +153,6 @@ public sealed partial class ProfileEditorPage : Page
         EditingDot.Background = new SolidColorBrush(ControllerModel.PlayerColours[slot]);
         EditingText.Text = LastTab == "library"
             ? $"All your saved profiles. {pad.PlayerText} ({pad.Name}) is using \"{profile}\"."
-            : $"Editing \"{profile}\", the profile {pad.PlayerText} ({pad.Name}) is using right now. Click another controller above to edit its profile; double-click one for its details.";
+            : $"Editing \"{profile}\", the profile {pad.PlayerText} ({pad.Name}) is using right now. Press another controller's circle in the sidebar to edit its profile.";
     }
 }
