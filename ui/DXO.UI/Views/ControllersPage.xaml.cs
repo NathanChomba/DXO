@@ -9,7 +9,7 @@ namespace DXO.UI.Views;
 
 /// Controllers: Overview, What games see and Input monitor as tabs, all for
 /// the controller picked in the top bar.
-public sealed partial class ControllersPage : Page
+public sealed partial class ControllersPage : Page, DXO.UI.Services.ITabbedPage
 {
     /// Tab shown next time (remembered while the app runs).
     public static string LastTab = "overview";
@@ -106,5 +106,21 @@ public sealed partial class ControllersPage : Page
             "monitor" => $"{pad.PlayerText}. Raw input as DXO reads it, before any profile.",
             _ => $"{pad.PlayerText}. Pick another controller with the pills above.",
         };
+    }
+
+    /// Back: land on the tabs first (then the sidebar, see MainWindow.NavBack).
+    public bool FocusTabs()
+    {
+        if (Tabs.FocusState != FocusState.Unfocused || IsInside(Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as DependencyObject, Tabs))
+            return false;
+        var item = Tabs.SelectedItem ?? (Tabs.Items.Count > 0 ? Tabs.Items[0] : null);
+        return item?.Focus(FocusState.Keyboard) == true || Tabs.Focus(FocusState.Keyboard);
+    }
+
+    private static bool IsInside(DependencyObject? d, DependencyObject root)
+    {
+        for (; d is not null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+            if (ReferenceEquals(d, root)) return true;
+        return false;
     }
 }

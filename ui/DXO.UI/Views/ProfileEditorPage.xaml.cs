@@ -13,7 +13,7 @@ namespace DXO.UI.Views;
 
 /// Profiles, Buttons, Mouse, Motion, Rumble, Triggers and Lighting in one
 /// page with tabs, so it's always clear which profile is being changed.
-public sealed partial class ProfileEditorPage : Page
+public sealed partial class ProfileEditorPage : Page, ITabbedPage
 {
     /// Tab shown next time (remembered while the app runs; set by NavigateTo("mappings") etc.).
     public static string LastTab = "library";
@@ -50,6 +50,22 @@ public sealed partial class ProfileEditorPage : Page
     // ===== controller strip =====
 
     private void OnPadsChanged() => UpdateHeader();
+
+    /// Back: land on the tabs first (then the sidebar, see MainWindow.NavBack).
+    public bool FocusTabs()
+    {
+        if (Tabs.FocusState != FocusState.Unfocused || IsInside(Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as DependencyObject, Tabs))
+            return false;
+        var item = Tabs.SelectedItem ?? (Tabs.Items.Count > 0 ? Tabs.Items[0] : null);
+        return item?.Focus(FocusState.Keyboard) == true || Tabs.Focus(FocusState.Keyboard);
+    }
+
+    private static bool IsInside(DependencyObject? d, DependencyObject root)
+    {
+        for (; d is not null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+            if (ReferenceEquals(d, root)) return true;
+        return false;
+    }
 
     /// Select a tab by tag (library, buttons, sticks, mouse, motion, rumble, triggers, lighting).
     public void ShowTab(string tag)

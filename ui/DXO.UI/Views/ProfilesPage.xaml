@@ -110,7 +110,7 @@
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="local:PadUse">
-                                    <Grid Background="#FF1C1C1C" CornerRadius="10" Padding="12,8" ColumnSpacing="10" MinHeight="46">
+                                    <Grid Background="{StaticResource DxoWell}" CornerRadius="10" Padding="12,8" ColumnSpacing="10" MinHeight="46">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <FontIcon Glyph="&#xE7FC;" FontSize="14" Foreground="{StaticResource DxoTextSecondary}" />
                                         <TextBlock Grid.Column="1" Text="{x:Bind Label}" Foreground="{StaticResource DxoWhite}" VerticalAlignment="Center" />
@@ -132,22 +132,22 @@
                         <Grid ColumnSpacing="6" RowSpacing="6">
                             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                            <Grid Background="#FF1C1C1C" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
+                            <Grid Background="{StaticResource DxoWell}" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE8AB;" FontSize="14" /><TextBlock Grid.Column="1" Text="Buttons" />
                                 <TextBlock x:Name="SumButtons" Grid.Column="2" Style="{StaticResource DxoMono}" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" />
                             </Grid>
-                            <Grid Grid.Column="1" Background="#FF1C1C1C" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
+                            <Grid Grid.Column="1" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE7AD;" FontSize="14" /><TextBlock Grid.Column="1" Text="Sticks" />
                                 <TextBlock x:Name="SumSticks" Grid.Column="2" Style="{StaticResource DxoMono}" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" />
                             </Grid>
-                            <Grid Grid.Row="1" Background="#FF1C1C1C" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
+                            <Grid Grid.Row="1" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE945;" FontSize="14" /><TextBlock Grid.Column="1" Text="Triggers" />
                                 <TextBlock x:Name="SumTriggers" Grid.Column="2" Style="{StaticResource DxoMono}" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" />
                             </Grid>
-                            <Grid Grid.Row="1" Grid.Column="1" Background="#FF1C1C1C" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
+                            <Grid Grid.Row="1" Grid.Column="1" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="12,10" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE7AD;" FontSize="14" /><TextBlock Grid.Column="1" Text="Motion" />
                                 <TextBlock x:Name="SumMotion" Grid.Column="2" Style="{StaticResource DxoMono}" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" />

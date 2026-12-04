@@ -56,10 +56,12 @@ public sealed class MappingRow : INotifyPropertyChanged
     public Brush LabelBorder => IsSelected ? White : Clear;
     public Visibility ChangedVisibility => IsChanged ? Visibility.Visible : Visibility.Collapsed;
 
-    private static readonly Brush White = new SolidColorBrush(Microsoft.UI.Colors.White);
-    private static readonly Brush Grey = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x9A, 0x9A, 0x9A));
-    private static readonly Brush Raised = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x25, 0x25, 0x25));
-    private static readonly Brush Row = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1C, 0x1C, 0x1C));
+    // Theme tokens (dark or light, Settings > Theme).
+    private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
+    private static readonly Brush White = Res("DxoWhite");
+    private static readonly Brush Grey = Res("DxoTextSecondary");
+    private static readonly Brush Raised = Res("DxoSurfaceRaised");
+    private static readonly Brush Row = Res("DxoWell");
     private static readonly Brush Clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
     private static readonly Dictionary<string, string> ShortNames = new()

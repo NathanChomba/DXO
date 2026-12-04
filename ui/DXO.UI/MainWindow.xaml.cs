@@ -853,6 +853,8 @@ public sealed partial class MainWindow : Window
     {
         if (_cardOpen) { CloseCard(); return; }
         if (ContentFrame.Content is LibraryPage games && games.CloseDetails()) return; // back out of a game's details
+        // One level up each time: a page's tabs first, then the sidebar.
+        if (ContentFrame.Content is Services.ITabbedPage tabbed && tabbed.FocusTabs()) return;
         if (Nav.SelectedItem is Control sc) sc.Focus(FocusState.Keyboard);
     }
 

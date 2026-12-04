@@ -42,10 +42,14 @@ public sealed class ControllerVisualizer : UserControl
     }
     private readonly Dictionary<string, Zone> _zones = new();
 
-    private static readonly Brush InkBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xEE, 0xEE, 0xF2));
-    private static readonly Brush DarkBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0x08, 0x08, 0x08));
-    private static readonly Brush PressFill = new SolidColorBrush(ColorHelper.FromArgb(0xF0, 0xFF, 0xFF, 0xFF));
-    private static readonly Brush SelectFill = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
+    // Line art follows the theme: light ink on Dark, dark ink on Light (Settings > Theme).
+    private static readonly bool LightTheme = Application.Current.RequestedTheme == ApplicationTheme.Light;
+    private static readonly byte InkV = LightTheme ? (byte)0x1A : (byte)0xEE;
+    private static readonly byte BackV = LightTheme ? (byte)0xFF : (byte)0x08;
+    private static readonly Brush InkBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, InkV, InkV, LightTheme ? InkV : (byte)0xF2));
+    private static readonly Brush DarkBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, BackV, BackV, BackV));
+    private static readonly Brush PressFill = new SolidColorBrush(ColorHelper.FromArgb(0xF0, InkV, InkV, InkV));
+    private static readonly Brush SelectFill = new SolidColorBrush(ColorHelper.FromArgb(0x40, InkV, InkV, InkV));
     private static readonly Brush HitFill = new SolidColorBrush(Colors.Transparent);
 
     /// Zone -> engine button bit (state.rs `Buttons`).
@@ -269,7 +273,7 @@ public sealed class ControllerVisualizer : UserControl
     {
         int a = 40 + (int)(200 * Math.Clamp(v, 0f, 1f));
         a -= a % 8; // a handful of shared brushes, not one per frame
-        if (!_analog.TryGetValue(a, out var b)) _analog[a] = b = new SolidColorBrush(Color.FromArgb((byte)a, 0xFF, 0xFF, 0xFF));
+        if (!_analog.TryGetValue(a, out var b)) _analog[a] = b = new SolidColorBrush(Color.FromArgb((byte)a, InkV, InkV, InkV));
         return b;
     }
 

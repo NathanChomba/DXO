@@ -70,7 +70,7 @@
 
                 <!-- ===== Status bar: engine and drivers on the left, pad buttons on the right ===== -->
                 <Grid x:Name="StatusBar" Grid.Row="2" Height="40" Padding="24,0" ColumnSpacing="20"
-                      Background="#FF0C0C0C" BorderBrush="{StaticResource DxoStroke}" BorderThickness="0,1,0,0">
+                      Background="{StaticResource DxoStatusBar}" BorderBrush="{StaticResource DxoStroke}" BorderThickness="0,1,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -175,7 +175,7 @@
                     Background="Transparent" BorderThickness="0" FocusVisualMargin="-3"
                     ToolTipService.ToolTip="Pair a controller over Bluetooth" AutomationProperties.Name="Pair a controller">
                 <Grid Width="40" Height="40">
-                    <Ellipse Stroke="#FF3A3A3A" StrokeThickness="1.5" StrokeDashArray="2 2" />
+                    <Ellipse Stroke="{StaticResource DxoStrokeStrong}" StrokeThickness="1.5" StrokeDashArray="2 2" />
                     <FontIcon Glyph="&#xE710;" FontSize="14" Foreground="{StaticResource DxoTextSecondary}" />
                 </Grid>
             </Button>
@@ -228,13 +228,13 @@
                         <!-- status line: link + report rate, battery (same readings as the circle and the Home card) -->
                         <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                            <Grid Background="#FF1C1C1C" CornerRadius="10" Padding="10,9" ColumnSpacing="8">
+                            <Grid Background="{StaticResource DxoWell}" CornerRadius="10" Padding="10,9" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <FontIcon x:Name="CardLinkIcon" FontSize="14" Foreground="{StaticResource DxoWhite}" />
                                 <TextBlock x:Name="CardLink" Grid.Column="1" Foreground="{StaticResource DxoWhite}" VerticalAlignment="Center" />
                                 <TextBlock x:Name="CardRate" Grid.Column="2" Style="{StaticResource DxoMono}" FontSize="12" Foreground="{StaticResource DxoTextSecondary}" VerticalAlignment="Center" />
                             </Grid>
-                            <Grid Grid.Column="1" Background="#FF1C1C1C" CornerRadius="10" Padding="10,9" ColumnSpacing="8">
+                            <Grid Grid.Column="1" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="10,9" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <FontIcon x:Name="CardBatteryIcon" Glyph="&#xE83F;" FontSize="14" />
                                 <TextBlock x:Name="CardBattery" Grid.Column="1" Style="{StaticResource DxoMono}" VerticalAlignment="Center" />
@@ -243,7 +243,7 @@
                         </Grid>
 
                         <!-- profile for this pad -->
-                        <Grid Padding="10,6" ColumnSpacing="12" Background="#FF1C1C1C" CornerRadius="11">
+                        <Grid Padding="10,6" ColumnSpacing="12" Background="{StaticResource DxoWell}" CornerRadius="11">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource DxoSurfaceRaised}">
                                 <FontIcon Glyph="&#xE81E;" FontSize="15" />
@@ -256,7 +256,7 @@
                         </Grid>
 
                         <!-- what games see -->
-                        <Grid Padding="10,6" ColumnSpacing="12" RowSpacing="6" Background="#FF1C1C1C" CornerRadius="11">
+                        <Grid Padding="10,6" ColumnSpacing="12" RowSpacing="6" Background="{StaticResource DxoWell}" CornerRadius="11">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                             <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource DxoSurfaceRaised}" VerticalAlignment="Top">
@@ -285,7 +285,7 @@
 
                         <!-- identify: which one is this? -->
                         <Button Click="CardIdentify_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8"
-                                Background="#FF1C1C1C" BorderThickness="0" CornerRadius="11">
+                                Background="{StaticResource DxoWell}" BorderThickness="0" CornerRadius="11">
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource DxoSurfaceRaised}">
                                     <FontIcon Glyph="&#xE7F4;" FontSize="15" />

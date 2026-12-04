@@ -19,28 +19,28 @@
             <Grid ColumnSpacing="14">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <!-- response: input across, output up -->
-                <Border Width="200" Height="200" CornerRadius="6" Background="#FF101010">
+                <Border Width="200" Height="200" CornerRadius="6" Background="{StaticResource DxoWellDeep}">
                     <Canvas x:Name="Graph" Width="200" Height="200">
-                        <Path Data="M50,0 V200 M100,0 V200 M150,0 V200 M0,50 H200 M0,100 H200 M0,150 H200" Stroke="#FF1F1F1F" StrokeThickness="1" />
-                        <Rectangle x:Name="InnerShade" Height="200" Fill="#12FFFFFF" />
-                        <Rectangle x:Name="OuterShade" Height="200" Fill="#12FFFFFF" />
-                        <Line X1="0" Y1="200" X2="200" Y2="0" Stroke="#FF3A3A3A" StrokeThickness="1.5" StrokeDashArray="3 3" />
+                        <Path Data="M50,0 V200 M100,0 V200 M150,0 V200 M0,50 H200 M0,100 H200 M0,150 H200" Stroke="{StaticResource DxoLine}" StrokeThickness="1" />
+                        <Rectangle x:Name="InnerShade" Height="200" Fill="{StaticResource DxoShade}" />
+                        <Rectangle x:Name="OuterShade" Height="200" Fill="{StaticResource DxoShade}" />
+                        <Line X1="0" Y1="200" X2="200" Y2="0" Stroke="{StaticResource DxoStrokeStrong}" StrokeThickness="1.5" StrokeDashArray="3 3" />
                         <Path x:Name="CurvePath" Stroke="{StaticResource DxoWhite}" StrokeThickness="2.5" StrokeLineJoin="Round" />
-                        <Path x:Name="LiveGuide" Stroke="#FF8F8F8F" StrokeThickness="1" StrokeDashArray="3 3" />
+                        <Path x:Name="LiveGuide" Stroke="{StaticResource DxoGuide}" StrokeThickness="1" StrokeDashArray="3 3" />
                         <Ellipse x:Name="LiveDot" Width="10" Height="10" Fill="{StaticResource DxoWhite}" />
                     </Canvas>
                 </Border>
                 <!-- live position -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
                     <Grid Width="128" Height="128">
-                        <Ellipse Fill="#FF101010" Stroke="#FF2A2A2A" StrokeThickness="1.5" />
-                        <Ellipse x:Name="OuterRing" Stroke="#FF3A3A3A" StrokeThickness="1" StrokeDashArray="3 3" />
-                        <Ellipse x:Name="InnerDisc" Fill="#1FFFFFFF" />
-                        <Rectangle x:Name="OuterBox" Stroke="#FF3A3A3A" StrokeThickness="1" StrokeDashArray="3 3" Visibility="Collapsed" />
-                        <Path x:Name="InnerCross" Fill="#1FFFFFFF" Visibility="Collapsed" />
+                        <Ellipse Fill="{StaticResource DxoWellDeep}" Stroke="{StaticResource DxoStrokeMid}" StrokeThickness="1.5" />
+                        <Ellipse x:Name="OuterRing" Stroke="{StaticResource DxoStrokeStrong}" StrokeThickness="1" StrokeDashArray="3 3" />
+                        <Ellipse x:Name="InnerDisc" Fill="{StaticResource DxoShadeStrong}" />
+                        <Rectangle x:Name="OuterBox" Stroke="{StaticResource DxoStrokeStrong}" StrokeThickness="1" StrokeDashArray="3 3" Visibility="Collapsed" />
+                        <Path x:Name="InnerCross" Fill="{StaticResource DxoShadeStrong}" Visibility="Collapsed" />
                         <Canvas x:Name="Pad" Width="128" Height="128">
-                            <Line X1="64" Y1="6" X2="64" Y2="122" Stroke="#FF1F1F1F" />
-                            <Line X1="6" Y1="64" X2="122" Y2="64" Stroke="#FF1F1F1F" />
+                            <Line X1="64" Y1="6" X2="64" Y2="122" Stroke="{StaticResource DxoLine}" />
+                            <Line X1="6" Y1="64" X2="122" Y2="64" Stroke="{StaticResource DxoLine}" />
                             <Ellipse x:Name="PadDot" Width="10" Height="10" Fill="{StaticResource DxoWhite}" Canvas.Left="59" Canvas.Top="59" />
                         </Canvas>
                     </Grid>
@@ -49,7 +49,7 @@
             </Grid>
 
             <TextBlock Text="RESPONSE CURVE" FontSize="11" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
-            <Grid x:Name="CurveChoices" Background="#FF1C1C1C" CornerRadius="10" Padding="3" ColumnSpacing="2">
+            <Grid x:Name="CurveChoices" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="3" ColumnSpacing="2">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                 <ToggleButton x:Name="CurveLinear" Tag="linear" Content="Linear" Click="Curve_Click" HorizontalAlignment="Stretch" Height="32" CornerRadius="8" BorderThickness="0"
                               ToolTipService.ToolTip="Output follows the stick one to one" />
@@ -91,7 +91,7 @@
                     <TextBlock Text="Deadzone shape" />
                     <TextBlock x:Name="ShapeNote" Style="{StaticResource DxoCaption}" />
                 </StackPanel>
-                <Grid Grid.Column="2" Width="168" Background="#FF1C1C1C" CornerRadius="10" Padding="3" ColumnSpacing="2">
+                <Grid Grid.Column="2" Width="168" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="3" ColumnSpacing="2">
                     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                     <ToggleButton x:Name="ShapeRound" Content="Round" Click="Shape_Click" HorizontalAlignment="Stretch" Height="30" CornerRadius="8" BorderThickness="0"
                                   ToolTipService.ToolTip="Ignores small movement in every direction" />

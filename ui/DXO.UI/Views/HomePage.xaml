@@ -71,7 +71,7 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
                                             </Grid.ColumnDefinitions>
-                                            <Border Background="#FF1C1C1C" CornerRadius="10" Padding="11,9">
+                                            <Border Background="{StaticResource DxoWell}" CornerRadius="10" Padding="11,9">
                                                 <StackPanel Spacing="5">
                                                     <TextBlock Text="CONNECTION" FontSize="10" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -81,7 +81,7 @@
                                                     <TextBlock Text="{x:Bind RateText, Mode=OneWay}" Style="{StaticResource DxoMono}" FontSize="11" Foreground="{StaticResource DxoTextSecondary}" />
                                                 </StackPanel>
                                             </Border>
-                                            <Border Grid.Column="1" Background="#FF1C1C1C" CornerRadius="10" Padding="11,9">
+                                            <Border Grid.Column="1" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="11,9">
                                                 <StackPanel Spacing="5">
                                                     <TextBlock Text="BATTERY" FontSize="10" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
                                                     <TextBlock Text="{x:Bind BatteryPercentText, Mode=OneWay}" Style="{StaticResource DxoMono}" FontWeight="SemiBold"
@@ -89,13 +89,13 @@
                                                     <TextBlock Text="{x:Bind BatteryNote, Mode=OneWay}" FontSize="11" Foreground="{x:Bind BatteryBrush, Mode=OneWay}" />
                                                 </StackPanel>
                                             </Border>
-                                            <Border Grid.Column="2" Background="#FF1C1C1C" CornerRadius="10" Padding="11,9">
+                                            <Border Grid.Column="2" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="11,9">
                                                 <StackPanel Spacing="5">
                                                     <TextBlock Text="PROFILE" FontSize="10" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
                                                     <TextBlock Text="{x:Bind Profile, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Border>
-                                            <Border Grid.Column="3" Background="#FF1C1C1C" CornerRadius="10" Padding="11,9">
+                                            <Border Grid.Column="3" Background="{StaticResource DxoWell}" CornerRadius="10" Padding="11,9">
                                                 <StackPanel Spacing="5">
                                                     <TextBlock Text="GAMES SEE" FontSize="10" Foreground="{StaticResource DxoTextMuted}" CharacterSpacing="60" />
                                                     <TextBlock Text="{x:Bind GamesSee, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}"
@@ -110,9 +110,9 @@
                     </ItemsControl>
 
                     <!-- Add a controller -->
-                    <Border Width="280" Height="360" CornerRadius="14" Background="#FF101010" BorderThickness="1" BorderBrush="#FF2E2E2E" Padding="22">
+                    <Border Width="280" Height="360" CornerRadius="14" Background="{StaticResource DxoWellDeep}" BorderThickness="1" BorderBrush="{StaticResource DxoStrokeMid}" Padding="22">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14">
-                            <Border Width="56" Height="56" CornerRadius="16" Background="#FF1C1C1C" HorizontalAlignment="Center">
+                            <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource DxoWell}" HorizontalAlignment="Center">
                                 <FontIcon Glyph="&#xE710;" FontSize="22" Foreground="{StaticResource DxoTextSecondary}" />
                             </Border>
                             <StackPanel Spacing="4">
@@ -148,7 +148,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <FontIcon Glyph="&#xE7F4;" FontSize="18" Foreground="{StaticResource DxoWhite}" />
                             <TextBlock Grid.Column="1" Text="Emulation" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" VerticalAlignment="Center" />
-                            <Border x:Name="EmuChip" Grid.Column="2" Padding="10,3" CornerRadius="12" Background="#1F3DDC84">
+                            <Border x:Name="EmuChip" Grid.Column="2" Padding="10,3" CornerRadius="12" Background="{StaticResource DxoSuccessSoft}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Ellipse x:Name="EmuDot" Width="7" Height="7" VerticalAlignment="Center" Fill="{StaticResource DxoSuccess}" />
                                     <TextBlock x:Name="EmuText" Text="Running" FontSize="12" Foreground="{StaticResource DxoSuccess}" />

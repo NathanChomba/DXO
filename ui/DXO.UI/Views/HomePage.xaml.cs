@@ -110,7 +110,7 @@ public sealed partial class HomePage : Page
             : ("Native", "DxoTextSecondary", "DxoSurfaceRaised");
         EmuText.Text = chip.text;
         EmuText.Foreground = EmuDot.Fill = Res(chip.brush);
-        EmuChip.Background = chip.bg.Length == 0 ? new SolidColorBrush(Windows.UI.Color.FromArgb(0x1F, 0x3D, 0xDC, 0x84)) : Res(chip.bg);
+        EmuChip.Background = chip.bg.Length == 0 ? Res("DxoSuccessSoft") : Res(chip.bg);
         EmuWhat.Text = stopped ? "Stopped: games read the real controllers"
                      : pads.Count == 0 ? "No virtual controllers yet"
                      : emulated.Count == 0 ? "Native: games and Steam Input read the real pads"

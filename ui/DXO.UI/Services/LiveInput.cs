@@ -86,3 +86,10 @@ public static class LiveInput
         Changed?.Invoke();
     }
 }
+
+/// A page with its own tab bar: Back first lands on the tabs, then the sidebar.
+public interface ITabbedPage
+{
+    /// Move focus to the tab bar. False if it's already there (then Back goes to the sidebar).
+    bool FocusTabs();
+}

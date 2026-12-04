@@ -79,13 +79,19 @@ public sealed class ControllerNavigator
         _win.NavSetCue(!_win.NavHasFocus);
 
         uint b = n.Buttons;
+        // Confirm and Back by layout: Cross/Circle on PlayStation and Xbox-style pads
+        // (A/B), A/B on a Switch Pro (A is the right button, B the bottom one).
+        // Generic pads follow DXO's button layout: the right face button is Back.
+        bool nintendo = App.Device.Kind == 5;
+        var confirm = nintendo ? DxoButtons.East : DxoButtons.South;
+        var back = nintendo ? DxoButtons.South : DxoButtons.East;
 
         // ---- Live: every input belongs to the preview; only a held Circle leaves ----
         if (LiveInput.IsLive)
         {
             _dir = 0;
             UsingPad = true;
-            bool circle = (b & (uint)DxoButtons.East) != 0;
+            bool circle = (b & (uint)back) != 0;
             var t = DateTime.UtcNow;
             if (circle) _circleDown ??= t; else _circleDown = null;
             double held = _circleDown is { } d ? (t - d).TotalMilliseconds : 0;
@@ -111,7 +117,7 @@ public sealed class ControllerNavigator
         if (_afterLive)
         {
             // Circle that just ended Live is still down: it must not also be "back".
-            if ((b & (uint)DxoButtons.East) != 0) { _prev = b; return; }
+            if ((b & (uint)back) != 0) { _prev = b; return; }
             _afterLive = false;
         }
         bool livePage = LiveInput.Page is not null;
@@ -154,8 +160,8 @@ public sealed class ControllerNavigator
         else if (now >= _nextRepeat) { _nextRepeat = now + (fromStick ? StickRepeatEvery : RepeatEvery); Move(dir); }
 
         // ---- buttons (edge-triggered) ----
-        if (Edge(DxoButtons.South)) _win.NavActivate();   // Cross / A
-        if (Edge(DxoButtons.East)) _win.NavBack();        // Circle / B
+        if (Edge(confirm)) _win.NavActivate();            // Cross / A
+        if (Edge(back)) _win.NavBack();                   // Circle / B: one level up (panel, tabs, sidebar)
         if (Edge(DxoButtons.L1)) _win.NavCycle(-1);       // previous page / tab
         if (Edge(DxoButtons.R1)) _win.NavCycle(+1);       // next page / tab
         if (Edge(DxoButtons.Start)) _win.NavTogglePane(); // Options: the page's own details (Games); the menu stays collapsed

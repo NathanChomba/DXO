@@ -56,32 +56,32 @@
                             <TextBlock Text="Triggers" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" VerticalAlignment="Center" />
                         </StackPanel>
 
-                        <Border Background="#FF1C1C1C" CornerRadius="12" Padding="12">
+                        <Border Background="{StaticResource DxoWell}" CornerRadius="12" Padding="12">
                             <StackPanel Spacing="10">
                                 <Grid>
                                     <TextBlock Text="L2" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" />
                                     <TextBlock x:Name="L2Value" Style="{StaticResource DxoMono}" FontSize="12" HorizontalAlignment="Right" />
                                 </Grid>
-                                <Grid x:Name="L2Track" Height="28" CornerRadius="6" Background="#FF101010">
-                                    <Rectangle x:Name="L2Dead" HorizontalAlignment="Left" Fill="#12FFFFFF" />
-                                    <Rectangle x:Name="L2Fill" HorizontalAlignment="Left" Height="16" RadiusX="3" RadiusY="3" Fill="#FFD6D6D6" />
+                                <Grid x:Name="L2Track" Height="28" CornerRadius="6" Background="{StaticResource DxoWellDeep}">
+                                    <Rectangle x:Name="L2Dead" HorizontalAlignment="Left" Fill="{StaticResource DxoShade}" />
+                                    <Rectangle x:Name="L2Fill" HorizontalAlignment="Left" Height="16" RadiusX="3" RadiusY="3" Fill="{StaticResource DxoFill}" />
                                     <Rectangle x:Name="L2Mark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
-                                    <Rectangle x:Name="L2Full" HorizontalAlignment="Right" Fill="#12FFFFFF" />
+                                    <Rectangle x:Name="L2Full" HorizontalAlignment="Right" Fill="{StaticResource DxoShade}" />
                                     <Rectangle x:Name="L2FullMark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <Border Background="#FF1C1C1C" CornerRadius="12" Padding="12">
+                        <Border Background="{StaticResource DxoWell}" CornerRadius="12" Padding="12">
                             <StackPanel Spacing="10">
                                 <Grid>
                                     <TextBlock Text="R2" FontWeight="SemiBold" Foreground="{StaticResource DxoWhite}" />
                                     <TextBlock x:Name="R2Value" Style="{StaticResource DxoMono}" FontSize="12" HorizontalAlignment="Right" />
                                 </Grid>
-                                <Grid x:Name="R2Track" Height="28" CornerRadius="6" Background="#FF101010">
-                                    <Rectangle x:Name="R2Dead" HorizontalAlignment="Left" Fill="#12FFFFFF" />
-                                    <Rectangle x:Name="R2Fill" HorizontalAlignment="Left" Height="16" RadiusX="3" RadiusY="3" Fill="#FFD6D6D6" />
+                                <Grid x:Name="R2Track" Height="28" CornerRadius="6" Background="{StaticResource DxoWellDeep}">
+                                    <Rectangle x:Name="R2Dead" HorizontalAlignment="Left" Fill="{StaticResource DxoShade}" />
+                                    <Rectangle x:Name="R2Fill" HorizontalAlignment="Left" Height="16" RadiusX="3" RadiusY="3" Fill="{StaticResource DxoFill}" />
                                     <Rectangle x:Name="R2Mark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
-                                    <Rectangle x:Name="R2Full" HorizontalAlignment="Right" Fill="#12FFFFFF" />
+                                    <Rectangle x:Name="R2Full" HorizontalAlignment="Right" Fill="{StaticResource DxoShade}" />
                                     <Rectangle x:Name="R2FullMark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
                                 </Grid>
                             </StackPanel>

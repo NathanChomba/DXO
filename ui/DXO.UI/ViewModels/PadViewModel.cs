@@ -61,7 +61,7 @@ public partial class PadViewModel : ObservableObject
     private static readonly string NL = System.Environment.NewLine;
 
     private static Microsoft.UI.Xaml.Media.Brush Res(string key) => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[key];
-    private static readonly Microsoft.UI.Xaml.Media.Brush White = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
+    private static readonly Microsoft.UI.Xaml.Media.Brush White = Res("DxoWhite"); // strongest ink for the theme
     private int _ringPct = -2;
     private bool _ringLow;
 
