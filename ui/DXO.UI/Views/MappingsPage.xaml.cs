@@ -5,8 +5,10 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using DXO.UI.Controls;
 using DXO.UI.Native;
@@ -29,10 +31,52 @@ public sealed class MappingRow : INotifyPropertyChanged
     public string Summary
     {
         get => _summary;
-        set { if (_summary != value) { _summary = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Summary))); } }
+        set
+        {
+            if (_summary == value) return;
+            _summary = value;
+            Raise(nameof(Summary)); Raise(nameof(Shown)); Raise(nameof(LabelForeground)); Raise(nameof(ChangedVisibility));
+        }
     }
+    private bool _isSelected;
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set { if (_isSelected != value) { _isSelected = value; Raise(nameof(LabelBackground)); Raise(nameof(LabelBorder)); } }
+    }
+
+    // ---- the label around the drawing ----
+    /// The chip: "L2", "✕", "D ↑"...
+    public string Short => ShortNames.TryGetValue(Key, out var n) ? n : Key.ToUpperInvariant();
+    public bool IsChanged => Summary.Length > 0 && Summary != "as normal";
+    public string Shown => Summary.Length == 0 ? "Default" : Summary;
+    public Brush LabelForeground => IsChanged ? White : Grey;
+    public Brush LabelBackground => IsSelected ? Raised : Row;
+    public Brush LabelBorder => IsSelected ? White : Clear;
+    public Visibility ChangedVisibility => IsChanged ? Visibility.Visible : Visibility.Collapsed;
+
+    private static readonly Brush White = new SolidColorBrush(Microsoft.UI.Colors.White);
+    private static readonly Brush Grey = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x9A, 0x9A, 0x9A));
+    private static readonly Brush Raised = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x25, 0x25, 0x25));
+    private static readonly Brush Row = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x1C, 0x1C, 0x1C));
+    private static readonly Brush Clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
+    private static readonly Dictionary<string, string> ShortNames = new()
+    {
+        ["cross"] = "✕", ["circle"] = "○", ["square"] = "□", ["triangle"] = "△",
+        ["l1"] = "L1", ["r1"] = "R1", ["l2"] = "L2", ["r2"] = "R2", ["l3"] = "L3", ["r3"] = "R3",
+        ["share"] = "Create", ["options"] = "Options", ["ps"] = "PS", ["touchpad"] = "Pad", ["mute"] = "Mute",
+        ["up"] = "D ↑", ["down"] = "D ↓", ["left"] = "D ←", ["right"] = "D →",
+        ["paddle_l"] = "LP", ["paddle_r"] = "RP", ["fn_l"] = "LFn", ["fn_r"] = "RFn",
+        ["l2_soft"] = "L2 soft", ["l2_full"] = "L2 full", ["r2_soft"] = "R2 soft", ["r2_full"] = "R2 full",
+    };
+
+    private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     public event PropertyChangedEventHandler? PropertyChanged;
 }
+
+/// One choice in the "Map to" list.
+public sealed record TypeChoice(int Index, string Glyph, string Title, string Description);
 
 /// Per-button bindings for the ACTIVE profile, applied live; Save writes the
 /// profile file (same model as the Motion page).
@@ -62,6 +106,28 @@ public sealed partial class MappingsPage : Page
     private List<MacroStepModel> _steps = new();
 
     private bool Combos => _mode == Mode.Combos;
+
+    // Which side of the drawing each button's label sits on.
+    private static readonly string[] LeftKeys = { "l2", "l2_soft", "l2_full", "l1", "share", "up", "left", "right", "down", "l3", "paddle_l", "fn_l" };
+    private static readonly string[] RightKeys = { "r2", "r2_soft", "r2_full", "r1", "options", "triangle", "circle", "cross", "square", "r3", "paddle_r", "fn_r" };
+    private static readonly string[] BottomKeys = { "touchpad", "ps", "mute" };
+
+    private static readonly TypeChoice[] TypeChoices =
+    {
+        new(0, "\uE7FC", "Itself", "Does what it says (the default)"),
+        new(1, "\uE7FC", "Controller button", "A button the game sees on the virtual pad"),
+        new(2, "\uE765", "Keyboard key", "One key, in games and on the desktop"),
+        new(3, "\uE962", "Mouse", "Click or scroll"),
+        new(4, "\uE711", "Nothing", "The button is ignored"),
+        new(5, "\uE8FD", "Macro", "A short sequence of presses"),
+        new(6, "\uE8A7", "Open an app, file or link", "Once per press"),
+    };
+    private readonly List<Button> _typeButtons = new();
+
+    // Changes apply live and save a moment later; Undo steps back through this visit.
+    private readonly Stack<string> _undo = new();
+    private string _lastJson = "";
+    private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private List<BindingModel> Layer => _mode == Mode.Shift ? _model!.ShiftBindings : _model!.Bindings;
 
     public MappingsPage()
@@ -72,8 +138,34 @@ public sealed partial class MappingsPage : Page
         ButtonList.ItemsSource = _rows;
         Visual.ZoneClicked += key =>
         {
-            if (!Combos) ButtonList.SelectedItem = _rows.FirstOrDefault(r => r.Key == key);
+            if (!Combos && _rows.FirstOrDefault(r => r.Key == key) is MappingRow row) SelectRow(row);
         };
+        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); SaveNow(); };
+        foreach (var c in TypeChoices)
+        {
+            var title = new TextBlock { Text = c.Title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+            var desc = new TextBlock { Text = c.Description, Style = (Style)Application.Current.Resources["DxoCaption"] };
+            var icon = new Border
+            {
+                Width = 34, Height = 34, CornerRadius = new CornerRadius(9),
+                Child = new FontIcon { Glyph = c.Glyph, FontSize = 15 },
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            row.Children.Add(icon);
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(title);
+            text.Children.Add(desc);
+            row.Children.Add(text);
+            var b = new Button
+            {
+                Content = row, Tag = c.Index, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(10, 8, 10, 8), CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(0),
+            };
+            AutomationProperties.SetName(b, c.Title);
+            b.Click += (_, _) => { if (TypeBox.SelectedIndex != c.Index) TypeBox.SelectedIndex = c.Index; };
+            _typeButtons.Add(b);
+            TypeOptions.Children.Add(b);
+        }
         _timer.Tick += (_, _) => Tick();
         ShiftBox.ItemsSource = ShiftChoices;
         ComboA.ItemsSource = ButtonCatalog.Sources;
@@ -93,6 +185,7 @@ public sealed partial class MappingsPage : Page
     {
         App.Device.StateUpdated -= OnState;
         _timer.Stop();
+        if (_saveTimer.IsEnabled) { _saveTimer.Stop(); SaveNow(); }
     }
 
     /// Picture follows the connected pad and lights what's pressed (handy to find a button).
@@ -104,10 +197,14 @@ public sealed partial class MappingsPage : Page
 
     // ================= model =================
 
-    private void LoadModel()
+    private void LoadModel(ProfileModel? restore = null)
     {
-        try { _model = ProfileModel.FromJson(App.Engine?.ActiveProfileJson ?? ""); }
-        catch (Exception ex) { App.LogCrash("MappingsPage.LoadModel", ex); _model = null; }
+        if (restore is not null) _model = restore;
+        else
+        {
+            try { _model = ProfileModel.FromJson(App.Engine?.ActiveProfileJson ?? ""); }
+            catch (Exception ex) { App.LogCrash("MappingsPage.LoadModel", ex); _model = null; }
+        }
 
         if (_model is null)
         {
@@ -123,7 +220,7 @@ public sealed partial class MappingsPage : Page
                 _model.Bindings.Add(new BindingModel { Button = pair[0], Action = new ActionModel { Type = "button", To = pair[1] } });
         _model.Remap.Clear();
 
-        SubTitle.Text = $"Editing \"{_model.Name}\" (the active profile). Click a button on the controller or in the list, then choose what it does.";
+        SubTitle.Text = $"Editing \"{_model.Name}\". Pick a button around the drawing, then choose what it does.";
         _loading = true;
         ShiftBox.SelectedItem = ShiftChoices.FirstOrDefault(c => c.Key == _model.ShiftButton) ?? ShiftChoices[0];
         HoldMsSlider.Value = Math.Clamp(_model.HoldMs, 150, 800);
@@ -135,6 +232,12 @@ public sealed partial class MappingsPage : Page
         UpdateLayerHint();
         SaveStatus.Text = "";
         _unsaved = false;
+        if (restore is null)
+        {
+            _undo.Clear();
+            _lastJson = _model.ToJson();
+            SaveButton.IsEnabled = false;
+        }
         RebuildRows(_selected?.Key);
     }
 
@@ -160,6 +263,19 @@ public sealed partial class MappingsPage : Page
         RefreshSummaries();
         _selected = _rows.FirstOrDefault(r => r.Key == key) ?? _rows.FirstOrDefault();
         ButtonList.SelectedItem = _selected;
+        foreach (var r in _rows) r.IsSelected = r == _selected;
+        if (!Combos)
+        {
+            byte kind = App.Device.Kind;
+            bool Shown(MappingRow r) =>
+                (r.Key is not ("paddle_l" or "paddle_r" or "fn_l" or "fn_r") || kind == 3 || r.IsChanged) // Edge-only
+                && (r.Key != "mute" || kind is 2 or 3 || r.IsChanged);                                  // DualSense only
+            LeftLabels.ItemsSource = LeftKeys.Select(k => _rows.FirstOrDefault(r => r.Key == k)).Where(r => r is not null && Shown(r)).ToList();
+            RightLabels.ItemsSource = RightKeys.Select(k => _rows.FirstOrDefault(r => r.Key == k)).Where(r => r is not null && Shown(r)).ToList();
+            BottomLabels.ItemsSource = BottomKeys.Select(k => _rows.FirstOrDefault(r => r.Key == k)).Where(r => r is not null && Shown(r)).ToList();
+        }
+        MapGrid.Visibility = Combos ? Visibility.Collapsed : Visibility.Visible;
+        ComboHost.Visibility = Combos ? Visibility.Visible : Visibility.Collapsed;
         _loading = false;
         ComboBar.Visibility = Combos ? Visibility.Visible : Visibility.Collapsed;
         RemoveComboButton.IsEnabled = _selected is not null;
@@ -233,13 +349,75 @@ public sealed partial class MappingsPage : Page
     private void Push()
     {
         if (_model is null || App.Engine is null) return;
-        if (App.Engine.SetActiveProfileJson(_model.ToJson()))
+        string json = _model.ToJson();
+        if (App.Engine.SetActiveProfileJson(json))
         {
+            if (json != _lastJson) { _undo.Push(_lastJson); _lastJson = json; }
+            SaveButton.IsEnabled = _undo.Count > 0;
             _unsaved = true;
-            SaveStatus.Text = $"Applied. Save to keep it in \"{_model.Name}\".";
+            SaveStatus.Text = $"Applied to \"{_model.Name}\".";
+            _saveTimer.Stop();
+            _saveTimer.Start();
         }
         else SaveStatus.Text = "The engine rejected that mapping.";
         RefreshSummaries();
+    }
+
+    private void SaveNow()
+    {
+        if (_model is null) return;
+        if (DxoEngine.ProfileJsonToFile(_model.ToJson(), PathForProfile(_model.Name)))
+        {
+            App.Engine?.ReloadProfiles();
+            _unsaved = false;
+            SaveStatus.Text = $"Saved to \"{_model.Name}\".";
+        }
+        else SaveStatus.Text = "Couldn't save the profile.";
+    }
+
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_undo.Count == 0 || App.Engine is null) return;
+        var back = ProfileModel.FromJson(_undo.Pop());
+        if (back is null) return;
+        _lastJson = back.ToJson();
+        if (!App.Engine.SetActiveProfileJson(_lastJson)) { SaveStatus.Text = "Couldn't undo."; return; }
+        LoadModel(back);
+        SaveButton.IsEnabled = _undo.Count > 0;
+        _unsaved = true;
+        _saveTimer.Stop();
+        _saveTimer.Start();
+        SaveStatus.Text = "Undone.";
+    }
+
+    /// A label around the drawing.
+    private void Label_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string key && _rows.FirstOrDefault(r => r.Key == key) is MappingRow row) SelectRow(row);
+    }
+
+    private void SelectRow(MappingRow row)
+    {
+        _selected = row;
+        foreach (var r in _rows) r.IsSelected = r == row;
+        Visual.SetSelected(VisualKey(row.Key));
+        ShowEditor();
+    }
+
+    private void ShowTypeChoice()
+    {
+        var on = (Brush)Application.Current.Resources["DxoSurfaceRaised"];
+        var off = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        foreach (var b in _typeButtons)
+        {
+            bool sel = (int)b.Tag == TypeBox.SelectedIndex;
+            b.Background = sel ? on : off;
+            if (b.Content is StackPanel sp && sp.Children[0] is Border icon)
+            {
+                icon.Background = sel ? (Brush)Application.Current.Resources["DxoWhite"] : on;
+                if (icon.Child is FontIcon fi) fi.Foreground = sel ? (Brush)Application.Current.Resources["DxoObsidian"] : (Brush)Application.Current.Resources["DxoWhite"];
+            }
+        }
     }
 
     // ================= combos =================
@@ -270,6 +448,7 @@ public sealed partial class MappingsPage : Page
     {
         if (_loading) return;
         _selected = ButtonList.SelectedItem as MappingRow;
+        foreach (var r in _rows) r.IsSelected = r == _selected;
         Visual.SetSelected(VisualKey(_selected?.Key));
         RemoveComboButton.IsEnabled = _selected is not null;
         if (_selected is not null) ButtonList.ScrollIntoView(_selected);
@@ -333,6 +512,7 @@ public sealed partial class MappingsPage : Page
         ToggleToggle.IsOn = binding?.Toggle ?? false;
         _loading = false;
         UpdateVisibility();
+        ShowTypeChoice();
     }
 
     /// Fill "Which one" for the chosen type and select the action's current target.
@@ -375,7 +555,7 @@ public sealed partial class MappingsPage : Page
         PressBar.Visibility = Show(!Combos);
         SlotCard.Visibility = Show(!Combos && _slot > 0);
         SlotCard.Header = _slot == 2 ? "Do something else on a double-tap" : "Do something else when held";
-        TypeCard.Visibility = Show(editing);
+        TypeOptions.Visibility = Show(editing);
         TargetCard.Visibility = Show(editing && type is "button" or "key" or "mouse");
         TargetCard.Header = type switch { "key" => "Key", "mouse" => "Mouse action", _ => "Button" };
         LaunchPanel.Visibility = Show(editing && type == "launch");
@@ -383,8 +563,8 @@ public sealed partial class MappingsPage : Page
 
         // Turbo and toggle belong to a plain press; they don't combine with hold / double-tap.
         bool plain = !Combos && _slot == 0 && type is not ("macro" or "launch") && !timed;
-        TurboCard.Visibility = ToggleCard.Visibility = Show(plain);
-        TurboRateCard.Visibility = Show(plain && TurboToggle.IsOn);
+        ToggleCard.Visibility = Show(plain);
+        TurboCard.Visibility = TurboRateCard.Visibility = Visibility.Collapsed; // no rapid-fire aids
         TurboText.Text = $"{TurboSlider.Value:0}/s";
         TimingPanel.Visibility = Show(!Combos && (timed || _slot > 0));
         StagePanel.Visibility = Show(stage);
@@ -397,7 +577,7 @@ public sealed partial class MappingsPage : Page
                 : type switch
                 {
                     "key" => "The game no longer sees this button; it sees the key instead. Works in games and on the desktop.",
-                    "mouse" => "Scroll actions fire once per press (or repeatedly with turbo).",
+                    "mouse" => "Scroll actions fire once per press.",
                     "disabled" => "The button does nothing at all, handy for a PS or touchpad button you keep bumping.",
                     "button" => "Two buttons can swap: map Cross to Circle and Circle to Cross.",
                     "macro" => "Starts when you press the button and plays to the end. Give a step a second press to press both together, like Ctrl + C.",
@@ -419,7 +599,7 @@ public sealed partial class MappingsPage : Page
             case "mouse": action.Button = (TargetBox.SelectedItem as KeyLabel)?.Key; break;
             case "macro":
                 action.Steps = _steps.Select(CloneStep).ToList();
-                action.Repeat = RepeatToggle.IsOn;
+                action.Repeat = null; // plays once per press: no auto-repeat
                 break;
             case "launch":
                 action.Target = LaunchTarget.Text.Trim();
@@ -460,7 +640,7 @@ public sealed partial class MappingsPage : Page
             default:
                 bool plain = type is not ("macro" or "launch");
                 binding.Action = action;
-                binding.Turbo = TurboToggle.IsOn && plain;
+                binding.Turbo = false; // DXO doesn't do rapid fire
                 binding.TurboHz = (float)Math.Round(TurboSlider.Value);
                 binding.Toggle = ToggleToggle.IsOn && plain;
                 break;
@@ -482,6 +662,7 @@ public sealed partial class MappingsPage : Page
             RebuildSteps();
         }
         _loading = false;
+        ShowTypeChoice();
         Commit();
     }
 
