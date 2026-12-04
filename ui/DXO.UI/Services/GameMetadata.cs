@@ -31,6 +31,8 @@ public sealed class GameDetails
     public int SteamAppId;
     /// A trailer video, or "".
     public string TrailerUrl = "";
+    /// ESRB rating code (E, E10+, T, M, AO, RP), or "".
+    public string Esrb = "";
     /// Pictures to try, best first.
     public List<string> CoverUrls = new();
     public List<string> BackdropUrls = new();
@@ -154,6 +156,9 @@ public static class GameMetadata
             d.Developer = devs.EnumerateArray().Select(x => x.GetString() ?? "").FirstOrDefault(x => x.Length > 0) ?? "";
         if (data.TryGetProperty("release_date", out var rel) && rel.ValueKind == JsonValueKind.Object)
             d.ReleaseDate = Str(rel, "date");
+        if (data.TryGetProperty("ratings", out var ratings) && ratings.ValueKind == JsonValueKind.Object
+            && ratings.TryGetProperty("esrb", out var esrb) && esrb.ValueKind == JsonValueKind.Object)
+            d.Esrb = EsrbCode(Str(esrb, "rating"));
 
         // Trailer: Steam has served it as a plain video file and, more recently, as a
         // stream; take whichever this game's entry has, plain file first.
@@ -203,12 +208,38 @@ public static class GameMetadata
             d.Genre = string.Join(", ", genres.EnumerateArray().Select(g => Str(g, "name")).Where(x => x.Length > 0).Take(2));
         if (data.TryGetProperty("developers", out var devs) && devs.ValueKind == JsonValueKind.Array)
             d.Developer = devs.EnumerateArray().Select(x => Str(x, "name")).FirstOrDefault(x => x.Length > 0) ?? "";
+        if (data.TryGetProperty("esrb_rating", out var esrb) && esrb.ValueKind == JsonValueKind.Object)
+            d.Esrb = EsrbCode(Str(esrb, "slug"));
         string main = Str(data, "background_image"), extra = Str(data, "background_image_additional");
         if (main.Length > 0) d.CoverUrls.Add(main);
         if (extra.Length > 0) d.BackdropUrls.Add(extra);
         if (main.Length > 0) d.BackdropUrls.Add(main);
         return d.Name.Length > 0 ? d : null;
     }
+
+    /// Steam ("m", "e10", "rp") and RAWG ("mature", "everyone-10-plus") spellings -> E, E10+, T, M, AO, RP.
+    public static string EsrbCode(string raw) => raw.Trim().ToLowerInvariant() switch
+    {
+        "e" or "everyone" => "E",
+        "e10" or "e10+" or "everyone-10-plus" or "everyone 10+" => "E10+",
+        "t" or "teen" => "T",
+        "m" or "mature" => "M",
+        "ao" or "adults-only" or "adults only" => "AO",
+        "rp" or "rating-pending" or "rating pending" => "RP",
+        _ => "",
+    };
+
+    /// "Mature 17+" and friends, for the badge.
+    public static string EsrbName(string code) => code switch
+    {
+        "E" => "Everyone",
+        "E10+" => "Everyone 10+",
+        "T" => "Teen",
+        "M" => "Mature 17+",
+        "AO" => "Adults Only 18+",
+        "RP" => "Rating Pending",
+        _ => "",
+    };
 
     // ================= pictures =================
 
@@ -246,7 +277,8 @@ public static class GameMetadata
     public static bool NeedsLookup(LibraryGame g) =>
         (!g.BackdropTried && (g.Background.Length == 0 || g.Artwork.Length == 0))
         || (!g.ExtraBackdropsTried && GameLibrary.AllBackdrops(g).Count < GameLibrary.MaxBackdrops)
-        || (!g.DetailsTried && (g.Description.Length == 0 || g.Genre.Length == 0 || g.ReleaseDate.Length == 0));
+        || (!g.DetailsTried && (g.Description.Length == 0 || g.Genre.Length == 0 || g.ReleaseDate.Length == 0))
+        || (!g.EsrbTried && g.Esrb.Length == 0);
 
     /// Fill in what a game is missing: description, genre, developer, release
     /// date, trailer, cover, backdrop. Works out which game it is from its
@@ -277,6 +309,9 @@ public static class GameMetadata
                 if (g.TrailerUrl.Length == 0 && d.TrailerUrl.Length > 0) { g.TrailerUrl = d.TrailerUrl; changed = true; }
             }
             g.DetailsTried = true;
+            // The age rating is asked for once even for games looked up before DXO kept it.
+            if (d is not null && g.Esrb.Length == 0 && d.Esrb.Length > 0) { g.Esrb = d.Esrb; changed = true; }
+            g.EsrbTried = true;
 
             bool needCover = !g.BackdropTried && g.Artwork.Length == 0;
             bool needBackdrops = (!g.BackdropTried && g.Background.Length == 0)

@@ -7,11 +7,13 @@
     <Page.Resources>
         <!-- The big section words across the top (L1 / R1 move between them). -->
         <Style x:Key="SectionButton" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Background" Value="{ThemeResource DxoPillFill}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="6,2" />
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="Foreground" Value="{ThemeResource DxoTextMuted}" />
+            <Setter Property="MinWidth" Value="46" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="CornerRadius" Value="23" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Foreground" Value="{ThemeResource DxoTextSecondary}" />
         </Style>
         <!-- Small rounded pills: search, filter, what a game runs with. -->
         <Style x:Key="Pill" TargetType="Button">
@@ -25,6 +27,14 @@
             <Setter Property="Background" Value="{ThemeResource DxoPillFill}" />
             <Setter Property="CornerRadius" Value="18" />
             <Setter Property="Padding" Value="14,7" />
+        </Style>
+        <!-- The age rating: outlined, the letter in a filled square. -->
+        <Style x:Key="EsrbBadge" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{ThemeResource DxoTextSecondary}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="4,3,10,3" />
+            <Setter Property="Background" Value="{ThemeResource DxoPillFill}" />
         </Style>
         <!-- Big buttons: Play is the white one. -->
         <Style x:Key="BigButton" TargetType="Button">
@@ -113,26 +123,50 @@
             <!-- The grid sections dim the art almost away, so the covers are what you see. -->
             <Border x:Name="GridDim" Background="{ThemeResource DxoScrimDim}" IsHitTestVisible="False" Opacity="0" />
 
-            <Grid Padding="28,18,0,0">
+            <Grid x:Name="LibraryContent" Padding="28,18,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Sections + search, pad and clock -->
+                <!-- Sections (icons; the selected one shows its name) + search and pad -->
                 <Grid Padding="0,0,40,0" ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel x:Name="SectionBar" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+                    <StackPanel x:Name="SectionBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <Border Background="{ThemeResource DxoSurfaceRaised}" CornerRadius="5" Padding="6,2" VerticalAlignment="Center">
                             <TextBlock Text="L1" FontSize="11" FontWeight="Bold" />
                         </Border>
-                        <Button x:Name="SectionJump" Style="{StaticResource SectionButton}" Content="Jump back in" Click="Section_Click" Tag="0" />
-                        <Button x:Name="SectionAll" Style="{StaticResource SectionButton}" Content="All games" Click="Section_Click" Tag="1" />
-                        <Button x:Name="SectionFav" Style="{StaticResource SectionButton}" Content="Favourites" Click="Section_Click" Tag="2" />
-                        <Button x:Name="SectionLinked" Style="{StaticResource SectionButton}" Content="With a profile" Click="Section_Click" Tag="3" />
+                        <Button x:Name="SectionJump" Style="{StaticResource SectionButton}" Click="Section_Click" Tag="0"
+                                ToolTipService.ToolTip="Jump back in" AutomationProperties.Name="Jump back in">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE81C;" FontSize="18" />
+                                <TextBlock Text="Jump back in" FontSize="16" FontWeight="Bold" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SectionAll" Style="{StaticResource SectionButton}" Click="Section_Click" Tag="1"
+                                ToolTipService.ToolTip="All games" AutomationProperties.Name="All games">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xF0E2;" FontSize="18" />
+                                <TextBlock Text="All games" FontSize="16" FontWeight="Bold" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SectionFav" Style="{StaticResource SectionButton}" Click="Section_Click" Tag="2"
+                                ToolTipService.ToolTip="Favourites" AutomationProperties.Name="Favourites">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE734;" FontSize="18" />
+                                <TextBlock Text="Favourites" FontSize="16" FontWeight="Bold" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SectionLinked" Style="{StaticResource SectionButton}" Click="Section_Click" Tag="3"
+                                ToolTipService.ToolTip="With a profile" AutomationProperties.Name="With a profile">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE81E;" FontSize="18" />
+                                <TextBlock Text="With a profile" FontSize="16" FontWeight="Bold" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Button>
                         <Border Background="{ThemeResource DxoSurfaceRaised}" CornerRadius="5" Padding="6,2" VerticalAlignment="Center">
                             <TextBlock Text="R1" FontSize="11" FontWeight="Bold" />
                         </Border>
@@ -155,76 +189,62 @@
                                 <TextBlock x:Name="PadText" FontSize="14" />
                             </StackPanel>
                         </Border>
-                        <TextBlock x:Name="ClockText" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0" />
                     </StackPanel>
                 </Grid>
 
                 <!-- ===== Jump back in: the focused game, big, and the row along the bottom ===== -->
                 <Grid x:Name="JumpView" Grid.Row="1">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="0" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel x:Name="HeroPanel" Spacing="12" MaxWidth="660" HorizontalAlignment="Left" Margin="6,28,0,0">
-                        <!-- The game's logo when it has one; otherwise its name in big type. -->
-                        <TextBlock x:Name="HeroTitle" FontSize="64" FontWeight="Bold" CharacterSpacing="-20" LineHeight="66"
-                                   TextWrapping="WrapWholeWords" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                        <StackPanel x:Name="HeroMeta" Orientation="Horizontal" Spacing="10">
-                            <TextBlock x:Name="HeroMetaText" FontSize="16" Foreground="{ThemeResource DxoTextSecondary}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="HeroPlayed" FontSize="16" Foreground="{ThemeResource DxoTextSecondary}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <!-- Genres, outlined -->
-                        <ItemsControl x:Name="HeroGenres">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{ThemeResource DxoTextSecondary}" BorderThickness="1" CornerRadius="4" Padding="9,3">
-                                        <TextBlock Text="{Binding}" FontSize="13" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock x:Name="HeroDescription" FontSize="15" LineHeight="23" TextWrapping="WrapWholeWords" MaxLines="3"
-                                   TextTrimming="WordEllipsis" MaxWidth="580" HorizontalAlignment="Left" Foreground="{ThemeResource DxoTextSecondary}" />
-                        <!-- What it runs with -->
+                    <!-- The focused game, compact and low, just above the row; it gives way (never the covers) when the window is short. -->
+                    <StackPanel x:Name="HeroPanel" Grid.Row="1" Spacing="10" MaxWidth="680" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,0,0">
+                        <TextBlock x:Name="HeroTitle" FontSize="44" FontWeight="Bold" CharacterSpacing="-20"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Spacing="10">
-                            <Border Style="{StaticResource PillBorder}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE81E;" FontSize="14" />
-                                    <TextBlock x:Name="HeroProfile" FontSize="14" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource PillBorder}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE7FC;" FontSize="14" />
-                                    <TextBlock x:Name="HeroOutput" FontSize="14" />
-                                </StackPanel>
-                            </Border>
+                            <TextBlock x:Name="HeroMetaText" FontSize="14" Foreground="{ThemeResource DxoTextSecondary}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="HeroPlayed" FontSize="14" Foreground="{ThemeResource DxoTextSecondary}" VerticalAlignment="Center" />
+                            <ItemsControl x:Name="HeroGenres" VerticalAlignment="Center" Margin="4,0,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{ThemeResource DxoTextSecondary}" BorderThickness="1" CornerRadius="4" Padding="8,2">
+                                            <TextBlock Text="{Binding}" FontSize="12" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
-                            <Button x:Name="HeroPlay" Style="{StaticResource PlayBigButton}" Click="Play_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <FontIcon Glyph="&#xF5B0;" FontSize="16" />
-                                    <TextBlock Text="Play" />
+                        <TextBlock x:Name="HeroDescription" FontSize="14" LineHeight="21" TextWrapping="WrapWholeWords" MaxLines="2"
+                                   TextTrimming="WordEllipsis" MaxWidth="600" HorizontalAlignment="Left" Foreground="{ThemeResource DxoTextSecondary}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,2,0,0">
+                            <Border Style="{StaticResource PillBorder}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE81E;" FontSize="13" />
+                                    <TextBlock x:Name="HeroProfile" FontSize="13" />
                                 </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource BigButton}" Click="PlayWith_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <FontIcon Glyph="&#xE9E9;" FontSize="16" />
-                                    <TextBlock Text="Play with…" />
+                            </Border>
+                            <Border Style="{StaticResource PillBorder}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE7FC;" FontSize="13" />
+                                    <TextBlock x:Name="HeroOutput" FontSize="13" />
                                 </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource BigButton}" Click="PlayWith_Click" ToolTipService.ToolTip="The game's page">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <FontIcon Glyph="&#xE712;" FontSize="16" />
-                                    <TextBlock Text="More" />
+                            </Border>
+                            <Border x:Name="HeroEsrb" Style="{StaticResource EsrbBadge}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Background="{ThemeResource DxoAccent}" CornerRadius="4" MinWidth="22" Height="22" Padding="3,0">
+                                        <TextBlock x:Name="HeroEsrbCode" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource DxoObsidian}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock x:Name="HeroEsrbName" FontSize="12" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </Button>
+                            </Border>
                         </StackPanel>
                         <TextBlock x:Name="HeroStatus" FontSize="13" Foreground="{ThemeResource DxoTextSecondary}" Visibility="Collapsed" />
                     </StackPanel>
@@ -244,8 +264,8 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <TextBlock x:Name="ShelfTitle" Grid.Row="2" Text="RECENTLY PLAYED" FontSize="22" FontWeight="Light"
-                               CharacterSpacing="420" Margin="6,0,0,8" />
+                    <TextBlock x:Name="ShelfTitle" Grid.Row="2" Text="RECENTLY PLAYED" FontSize="20" FontWeight="Light"
+                               CharacterSpacing="420" Margin="6,20,0,6" />
 
                     <!-- One row along the bottom; it scrolls sideways. The focused cover is much larger. -->
                     <GridView x:Name="GameGrid" Grid.Row="3" Padding="6,8,0,18" ItemContainerStyle="{StaticResource TileContainer}"
@@ -345,158 +365,176 @@
         </Grid>
 
         <!-- ===================== one game's page ===================== -->
+        <!-- The art stays clear: one compact block bottom-left, settings only in the Play with… panel. -->
         <Grid x:Name="DetailsView" Visibility="Collapsed" Opacity="0">
-            <!-- The same art, carried over from the row. -->
-            <Border x:Name="DetailBlur" IsHitTestVisible="False" Opacity="0.95">
+            <Border x:Name="DetailBlur" IsHitTestVisible="False">
                 <Border.Background><ImageBrush x:Name="DetailBlurBrush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" /></Border.Background>
             </Border>
+            <!-- Shade only the corner the words sit in -->
             <Border IsHitTestVisible="False">
                 <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                    <RadialGradientBrush Center="0,1" GradientOrigin="0,1" RadiusX="1.15" RadiusY="0.95">
                         <GradientStop Color="{ThemeResource DxoScrimSolidColor}" Offset="0" />
-                        <GradientStop Color="{ThemeResource DxoScrimSolidColor}" Offset="0.38" />
-                        <GradientStop Color="{ThemeResource DxoScrimHalfColor}" Offset="0.62" />
-                        <GradientStop Color="{ThemeResource DxoScrimClearColor}" Offset="0.9" />
-                    </LinearGradientBrush>
-                </Border.Background>
-            </Border>
-            <Border IsHitTestVisible="False">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0.5,1" EndPoint="0.5,0">
-                        <GradientStop Color="{ThemeResource DxoScrimSolidColor}" Offset="0" />
-                        <GradientStop Color="{ThemeResource DxoScrimClearColor}" Offset="0.4" />
-                    </LinearGradientBrush>
+                        <GradientStop Color="{ThemeResource DxoScrimSolidColor}" Offset="0.28" />
+                        <GradientStop Color="{ThemeResource DxoScrimHalfColor}" Offset="0.46" />
+                        <GradientStop Color="{ThemeResource DxoScrimClearColor}" Offset="0.64" />
+                    </RadialGradientBrush>
                 </Border.Background>
             </Border>
 
-            <Grid Padding="28,24,40,24" ColumnSpacing="56">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="540" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <!-- Top: back, and the controller -->
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="28,20,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <Button Style="{StaticResource Pill}" Click="Back_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE72B;" FontSize="13" /><TextBlock Text="Play" /></StackPanel>
+                </Button>
+            </StackPanel>
 
-                <!-- Left: title, Play, then each choice as one big row -->
-                <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled">
-                    <StackPanel Spacing="10" Padding="4,4,4,12">
-                        <HyperlinkButton Padding="0" Click="Back_Click" Foreground="{ThemeResource DxoTextSecondary}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE72B;" FontSize="12" />
-                                <TextBlock Text="Play" FontSize="13" />
-                            </StackPanel>
-                        </HyperlinkButton>
-                        <TextBlock x:Name="DetailMeta" FontSize="13" CharacterSpacing="80" Foreground="{ThemeResource DxoTextSecondary}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="DetailName" FontSize="56" FontWeight="Bold" CharacterSpacing="-20" LineHeight="58"
-                                   TextWrapping="WrapWholeWords" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="DetailDescription" FontSize="14" LineHeight="21" TextWrapping="WrapWholeWords" MaxLines="3"
-                                   TextTrimming="WordEllipsis" Foreground="{ThemeResource DxoTextSecondary}" Margin="0,0,0,8" />
+            <!-- A trailer plays over the art, centred on the right -->
+            <Grid x:Name="TrailerHost" CornerRadius="12" Background="{ThemeResource DxoObsidian}" Visibility="Collapsed"
+                  Width="760" Height="428" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,48,40">
+                <MediaPlayerElement x:Name="Trailer" Visibility="Collapsed" Stretch="Uniform" AreTransportControlsEnabled="True" />
+            </Grid>
 
-                        <Button x:Name="PlayButton" Style="{StaticResource PlayBigButton}" Height="62" HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Left" Click="Play_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <FontIcon Glyph="&#xF5B0;" FontSize="18" />
-                                <TextBlock Text="Play" FontSize="18" />
-                            </StackPanel>
-                        </Button>
+            <!-- Bottom-left: everything about the game, compact -->
+            <StackPanel Width="580" Spacing="10" Margin="28,0,0,28" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                <TextBlock x:Name="DetailMeta" FontSize="12" CharacterSpacing="100" Foreground="{ThemeResource DxoTextSecondary}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="DetailName" FontSize="40" FontWeight="Bold" CharacterSpacing="-20" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="DetailDescription" FontSize="14" LineHeight="21" TextWrapping="WrapWholeWords" MaxLines="2"
+                               TextTrimming="WordEllipsis" Foreground="{ThemeResource DxoTextSecondary}" />
+                    <HyperlinkButton x:Name="DescMore" Content="More" Padding="0" FontSize="13" Click="DescMore_Click" />
+                </StackPanel>
+                <TextBlock FontSize="13" Foreground="{ThemeResource DxoTextSecondary}">
+                    <Run Text="Last played " /><Run x:Name="FactLastPlayed" FontWeight="SemiBold" Foreground="{ThemeResource DxoText}" />
+                    <Run Text="      Played " /><Run x:Name="FactTimePlayed" FontWeight="SemiBold" Foreground="{ThemeResource DxoText}" />
+                    <Run Text="      On disk " /><Run x:Name="FactSize" FontWeight="SemiBold" Foreground="{ThemeResource DxoText}" />
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Style="{StaticResource PillBorder}" Padding="12,5">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE81E;" FontSize="13" /><TextBlock x:Name="DetailProfile" FontSize="13" /></StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PillBorder}" Padding="12,5">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7FC;" FontSize="13" /><TextBlock x:Name="DetailOutput" FontSize="13" /></StackPanel>
+                    </Border>
+                    <Border x:Name="DetailEsrb" Style="{StaticResource EsrbBadge}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Background="{ThemeResource DxoAccent}" CornerRadius="4" MinWidth="22" Height="22" Padding="3,0">
+                                <TextBlock x:Name="DetailEsrbCode" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource DxoObsidian}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="DetailEsrbName" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+                    <Button x:Name="PlayButton" Style="{StaticResource PlayBigButton}" Height="52" Click="Play_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xF5B0;" FontSize="16" /><TextBlock Text="Play" /></StackPanel>
+                    </Button>
+                    <Button x:Name="PlayWithButton" Style="{StaticResource BigButton}" Height="52" Click="PlayWith_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE9E9;" FontSize="16" /><TextBlock Text="Play with…" /></StackPanel>
+                    </Button>
+                    <Button x:Name="FavouriteButton" Style="{StaticResource BigButton}" Height="52" Padding="16,0" Click="Favourite_Click"
+                            ToolTipService.ToolTip="Favourite" AutomationProperties.Name="Favourite">
+                        <FontIcon x:Name="FavouriteIcon" Glyph="&#xE734;" FontSize="16" />
+                    </Button>
+                    <Button x:Name="TrailerButton" Style="{StaticResource BigButton}" Height="52" Padding="16,0" Click="Trailer_Click"
+                            ToolTipService.ToolTip="Play the trailer" AutomationProperties.Name="Trailer" Visibility="Collapsed">
+                        <FontIcon Glyph="&#xE714;" FontSize="16" />
+                    </Button>
+                    <Button x:Name="MoreButton" Style="{StaticResource BigButton}" Height="52" Padding="16,0"
+                            ToolTipService.ToolTip="More" AutomationProperties.Name="More">
+                        <FontIcon Glyph="&#xE712;" FontSize="16" />
+                        <Button.Flyout>
+                            <MenuFlyout Placement="TopEdgeAlignedLeft">
+                                <MenuFlyoutItem x:Name="LauncherItem" Text="Open in launcher" Click="Launcher_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8A7;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="AchievementsItem" Text="Achievements (Steam)" Click="Achievements_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE734;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="UsePictureItem" Text="Use this picture as the backdrop" Click="UsePicture_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEB9F;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Edit name and pictures" Click="Edit_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE70F;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="FolderItem" Text="Open install folder" Click="Folder_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE838;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="All game profiles" Click="Profiles_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE81E;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem Text="Remove from library" Click="Remove_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="DetailStatus" FontSize="13" Foreground="{ThemeResource DxoTextSecondary}" Visibility="Collapsed" TextWrapping="Wrap" />
+                <HyperlinkButton x:Name="RawgCredit" Content="Data from RAWG" NavigateUri="https://rawg.io" Padding="0" FontSize="12" Visibility="Collapsed" />
+            </StackPanel>
 
-                        <TextBlock Text="ALL CONTROLLERS" Style="{StaticResource RowCaption}" />
-                        <Button x:Name="GameProfileRow" Style="{StaticResource RowButton}" Click="GameProfile_Click">
-                            <Grid ColumnSpacing="14">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE81E;" FontSize="18" />
-                                <TextBlock Grid.Column="1" Text="Profile for this game" VerticalAlignment="Center" />
-                                <TextBlock x:Name="GameProfileValue" Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" />
-                                <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="12" Foreground="{ThemeResource DxoTextMuted}" />
-                            </Grid>
-                        </Button>
+            <!-- Bottom-right: which picture, and the next one -->
+            <StackPanel x:Name="PictureBar" Orientation="Horizontal" Spacing="10" Margin="0,0,32,32"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed">
+                <StackPanel x:Name="PictureDots" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" />
+                <Button x:Name="NextPictureButton" Style="{StaticResource Pill}" Click="NextPicture_Click" Background="{ThemeResource DxoScrimDim}">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE893;" FontSize="13" /><TextBlock Text="Next picture" FontSize="13" /></StackPanel>
+                </Button>
+            </StackPanel>
 
-                        <!-- One block per connected controller, filled from code -->
-                        <StackPanel x:Name="PadRows" Spacing="10" />
-
-                        <Grid Background="{ThemeResource DxoPillFill}" CornerRadius="14" Padding="18,8" Margin="0,8,0,0" ColumnSpacing="14">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Spacing="2">
-                                <TextBlock Text="Remember what games see" FontSize="16" />
-                                <TextBlock Text="Set each controller this way when you start the game from DXO" FontSize="12" Foreground="{ThemeResource DxoTextSecondary}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ToggleSwitch x:Name="RememberSwitch" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="Remember_Toggled" />
-                        </Grid>
-                        <TextBlock x:Name="SteamNote" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{ThemeResource DxoTextSecondary}" Margin="4,4,0,0"
-                                   Text="Steam game: Native hands the controller to Steam Input. DXO's chords and quick menu work either way." />
-                        <TextBlock x:Name="ExeNote" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource DxoTextSecondary}" Margin="4,4,0,0" Visibility="Collapsed"
-                                   Text="DXO doesn't know this game's program yet, so it can't link a profile. Use Edit to pick its .exe." />
-                    </StackPanel>
-                </ScrollViewer>
-
-                <!-- Right: trailer when playing, facts in big type, quieter actions -->
-                <Grid Grid.Column="1" RowSpacing="22">
+            <!-- Play with…: slides in from the right, only when asked for -->
+            <Border x:Name="PlayWithPanel" Width="440" HorizontalAlignment="Right" Background="{ThemeResource DxoSurface}"
+                    Visibility="Collapsed" Padding="24,26,24,24">
+                <Border.RenderTransform><TranslateTransform x:Name="PlayWithSlide" X="440" /></Border.RenderTransform>
+                <Grid RowSpacing="10">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid x:Name="TrailerHost" CornerRadius="12" Background="{ThemeResource DxoObsidian}" Visibility="Collapsed" MaxHeight="460" VerticalAlignment="Top">
-                        <Border x:Name="DetailWide" />
-                        <MediaPlayerElement x:Name="Trailer" Visibility="Collapsed" Stretch="Uniform" AreTransportControlsEnabled="True" />
-                    </Grid>
-                    <StackPanel x:Name="BackdropPicker" Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Visibility="Collapsed" />
-                    <Grid Grid.Row="2" HorizontalAlignment="Right" ColumnSpacing="44" RowSpacing="4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="LAST PLAYED" FontSize="12" CharacterSpacing="80" Foreground="{ThemeResource DxoTextSecondary}" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Column="1" Text="TIME PLAYED" FontSize="12" CharacterSpacing="80" Foreground="{ThemeResource DxoTextSecondary}" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Column="2" Text="ON DISK" FontSize="12" CharacterSpacing="80" Foreground="{ThemeResource DxoTextSecondary}" HorizontalAlignment="Right" />
-                        <TextBlock x:Name="FactLastPlayed" Grid.Row="1" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                        <TextBlock x:Name="FactTimePlayed" Grid.Row="1" Grid.Column="1" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                        <TextBlock x:Name="FactSize" Grid.Row="1" Grid.Column="2" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                    </Grid>
-                    <StackPanel Grid.Row="3" HorizontalAlignment="Right" Spacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                            <Button x:Name="FavouriteButton" Style="{StaticResource BigButton}" Height="48" FontSize="14" Click="Favourite_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon x:Name="FavouriteIcon" Glyph="&#xE734;" FontSize="14" /><TextBlock x:Name="FavouriteText" Text="Favourite" /></StackPanel>
-                            </Button>
-                            <Button x:Name="TrailerButton" Style="{StaticResource BigButton}" Height="48" FontSize="14" Click="Trailer_Click" Visibility="Collapsed">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE768;" FontSize="14" /><TextBlock Text="Trailer" /></StackPanel>
-                            </Button>
-                            <Button x:Name="LauncherButton" Style="{StaticResource BigButton}" Height="48" FontSize="14" Click="Launcher_Click">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8A7;" FontSize="14" /><TextBlock x:Name="LauncherText" Text="Open in launcher" /></StackPanel>
-                            </Button>
-                            <Button x:Name="MoreButton" Style="{StaticResource BigButton}" Height="48" FontSize="14">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE712;" FontSize="14" /><TextBlock Text="More" /></StackPanel>
-                                <Button.Flyout>
-                                    <MenuFlyout Placement="TopEdgeAlignedRight">
-                                        <MenuFlyoutItem Text="Edit name and pictures" Click="Edit_Click">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE70F;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Name="FolderItem" Text="Open install folder" Click="Folder_Click">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE838;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem x:Name="AchievementsItem" Text="Achievements (Steam)" Click="Achievements_Click">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE734;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutItem Text="All game profiles" Click="Profiles_Click">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE81E;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem Text="Remove from library" Click="Remove_Click">
-                                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
-                        </StackPanel>
-                        <HyperlinkButton x:Name="RawgCredit" Content="Data from RAWG" NavigateUri="https://rawg.io" Padding="0" HorizontalAlignment="Right" Visibility="Collapsed" />
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Play with…" FontSize="20" FontWeight="Bold" />
+                        <TextBlock x:Name="PlayWithGame" FontSize="12" Foreground="{ThemeResource DxoTextSecondary}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
+                    <ScrollViewer x:Name="DetailScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled">
+                        <StackPanel Spacing="10" Padding="2,2,2,12">
+                            <TextBlock Text="ALL CONTROLLERS" Style="{StaticResource RowCaption}" />
+                            <Button x:Name="GameProfileRow" Style="{StaticResource RowButton}" Click="GameProfile_Click">
+                                <Grid ColumnSpacing="14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE81E;" FontSize="18" />
+                                    <TextBlock Grid.Column="1" Text="Profile for this game" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="GameProfileValue" Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                                    <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="12" Foreground="{ThemeResource DxoTextMuted}" />
+                                </Grid>
+                            </Button>
+                            <StackPanel x:Name="PadRows" Spacing="10" />
+                            <Grid Background="{ThemeResource DxoPillFill}" CornerRadius="14" Padding="18,8" Margin="0,8,0,0" ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="Remember what games see" FontSize="15" />
+                                    <TextBlock Text="When the game is started from DXO" FontSize="12" Foreground="{ThemeResource DxoTextSecondary}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="RememberSwitch" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="Remember_Toggled" />
+                            </Grid>
+                            <TextBlock x:Name="SteamNote" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{ThemeResource DxoTextSecondary}" Margin="4,4,0,0"
+                                       Text="Steam game: Native hands the controller to Steam Input. DXO's chords and quick menu work either way." />
+                            <TextBlock x:Name="ExeNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource DxoTextSecondary}" Margin="4,4,0,0" Visibility="Collapsed"
+                                       Text="DXO doesn't know this game's program yet, so it can't link a profile. Choose More, then Edit, to pick its .exe." />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Button Grid.Row="2" Style="{StaticResource PlayBigButton}" HorizontalAlignment="Stretch" Click="Play_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xF5B0;" FontSize="16" /><TextBlock Text="Play" /></StackPanel>
+                    </Button>
                 </Grid>
-            </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Page>

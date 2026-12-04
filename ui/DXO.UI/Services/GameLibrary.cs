@@ -60,6 +60,9 @@ public sealed class LibraryGame
     /// "Remember for this game": what games see on each controller (controller id -> xbox360 / dual_shock4 / none),
     /// applied when the game is started from DXO.
     public bool RememberOutput { get; set; }
+    /// ESRB rating code (E, E10+, T, M, AO, RP) from the online lookup, or "".
+    public string Esrb { get; set; } = "";
+    public bool EsrbTried { get; set; }
     public Dictionary<string, string> Outputs { get; set; } = new();
 }
 

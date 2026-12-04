@@ -100,7 +100,9 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     private string _gifShown = "";
     private string _backdropShown = "\0";
     private MediaPlayer? _player;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _statusTimer, _clock;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _statusTimer, _padTimer;
+    private int _picture;
+    private List<string> _pictures = new();
     private ScrollViewer? _rowScroller;
     private Windows.Foundation.Point? _hoverAt;
     private Windows.Foundation.Point? _lastPointer;
@@ -125,11 +127,19 @@ public sealed partial class LibraryPage : Page, ITabbedPage
         _slideshow.Interval = SlideshowStep;
         _slideshow.Tick += (_, _) => NextSlide();
         if (App.Settings.BackdropMode == "Slideshow") _slideshow.Start();
-        _clock = DispatcherQueue.CreateTimer();
-        _clock.Interval = TimeSpan.FromSeconds(15);
-        _clock.Tick += (_, _) => ShowClock();
-        _clock.Start();
-        ShowClock();
+        _padTimer = DispatcherQueue.CreateTimer();
+        _padTimer.Interval = TimeSpan.FromSeconds(15);
+        _padTimer.Tick += (_, _) => ShowPad();
+        _padTimer.Start();
+        ShowPad();
+        // An icon tab that isn't selected shows its name while it has focus.
+        foreach (int i in new[] { Jump, All, Favs, Linked })
+        {
+            var b = SectionButton(i);
+            int mine = i;
+            b.GotFocus += (_, _) => SectionLabel(b).Visibility = Visibility.Visible;
+            b.LostFocus += (_, _) => SectionLabel(b).Visibility = mine == _section ? Visibility.Visible : Visibility.Collapsed;
+        }
         Loaded += OnLoaded;
         LibraryView.SizeChanged += (_, e) => SizeBackdrop(e.NewSize);
         AddHandler(PointerMovedEvent, new PointerEventHandler((_, e) => _lastPointer = e.GetCurrentPoint(null).Position), handledEventsToo: true);
@@ -140,7 +150,7 @@ public sealed partial class LibraryPage : Page, ITabbedPage
             StopTrailer();
             _slideshow?.Stop();
             _videoDelay?.Stop();
-            _clock?.Stop();
+            _padTimer?.Stop();
             StopBackdropVideo();
         };
 
@@ -198,10 +208,9 @@ public sealed partial class LibraryPage : Page, ITabbedPage
         catch (Exception ex) { App.LogCrash("LibraryPage", ex); }
     }
 
-    /// The clock and the selected controller's battery, top right.
-    private void ShowClock()
+    /// The selected controller and its battery, top right.
+    private void ShowPad()
     {
-        ClockText.Text = DateTime.Now.ToString("t");
         try
         {
             var pad = App.Engine?.ListPads().OrderByDescending(p => p.Selected).FirstOrDefault();
@@ -405,6 +414,8 @@ public sealed partial class LibraryPage : Page, ITabbedPage
 
     private Button SectionButton(int s) => s switch { All => SectionAll, Favs => SectionFav, Linked => SectionLinked, _ => SectionJump };
 
+    private static TextBlock SectionLabel(Button b) => (TextBlock)((StackPanel)b.Content).Children[1];
+
     private void Section_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string t } && int.TryParse(t, out int s)) SetSection(s, focus: true);
@@ -438,10 +449,12 @@ public sealed partial class LibraryPage : Page, ITabbedPage
         _section = s;
         foreach (int i in new[] { Jump, All, Favs, Linked })
         {
+            // The selected tab is a white pill with its name; the others are round icons.
             var b = SectionButton(i);
             bool on = i == s;
-            b.FontWeight = on ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
-            b.Foreground = (Brush)Application.Current.Resources[on ? "DxoText" : "DxoTextMuted"];
+            b.Background = (Brush)Application.Current.Resources[on ? "DxoAccent" : "DxoPillFill"];
+            b.Foreground = (Brush)Application.Current.Resources[on ? "DxoObsidian" : "DxoTextSecondary"];
+            SectionLabel(b).Visibility = on || b.FocusState != FocusState.Unfocused ? Visibility.Visible : Visibility.Collapsed;
         }
         bool jump = s == Jump;
         JumpView.Visibility = jump ? Visibility.Visible : Visibility.Collapsed;
@@ -506,6 +519,8 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     };
 
     private static string SourceName(string source) => source == "Manual" ? "Added by you" : source;
+    /// Where a game comes from, as shown: a game added by hand that Steam knows is a Steam game.
+    private static string DisplaySource(LibraryGame g) => g.Source == "Manual" && g.SteamAppId != 0 ? "Steam" : SourceName(g.Source);
 
     private void ShowGames()
     {
@@ -606,7 +621,7 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     }
 
     private static List<string> Genres(LibraryGame g) =>
-        g.Genre.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(4).ToList();
+        g.Genre.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(3).ToList();
 
     private static string Year(LibraryGame g)
     {
@@ -619,7 +634,7 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     {
         if (_selected is not { } g) return;
         HeroTitle.Text = g.Name;
-        var meta = new List<string> { g.Developer.Length > 0 ? g.Developer : SourceName(g.Source) };
+        var meta = new List<string> { g.Developer.Length > 0 ? g.Developer : DisplaySource(g) };
         if (Year(g) is { Length: > 0 } y) meta.Add(y);
         HeroMetaText.Text = string.Join("  •  ", meta);
         HeroPlayed.Text = g.PlayedMinutes > 0 ? $"•  {PlayTime.Format(g.PlayedMinutes)} played"
@@ -630,6 +645,17 @@ public sealed partial class LibraryPage : Page, ITabbedPage
         string? profile = ProfileLabel(g);
         HeroProfile.Text = profile is null ? "Uses the active profile" : $"Profile: {profile}";
         HeroOutput.Text = OutputLabel(g);
+        ShowEsrb(g, HeroEsrb, HeroEsrbCode, HeroEsrbName);
+    }
+
+    /// The ESRB badge, or nothing when the rating isn't known.
+    private static void ShowEsrb(LibraryGame g, Border badge, TextBlock code, TextBlock name)
+    {
+        string label = GameMetadata.EsrbName(g.Esrb);
+        badge.Visibility = label.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        code.Text = g.Esrb;
+        name.Text = label;
+        ToolTipService.SetToolTip(badge, label.Length > 0 ? $"ESRB: {label}" : null);
     }
 
     /// "Games see Xbox 360" for the selected controller (what the game remembers, if it does).
@@ -648,8 +674,8 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     /// A message for a few seconds ("Starting...", "3 new games added").
     private void SetStatus(string message)
     {
-        HeroStatus.Text = GridStatus.Text = message;
-        HeroStatus.Visibility = message.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HeroStatus.Text = GridStatus.Text = DetailStatus.Text = message;
+        HeroStatus.Visibility = DetailStatus.Visibility = message.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _statusTimer ??= CreateStatusTimer();
         _statusTimer.Stop();
         if (message.Length > 0) _statusTimer.Start();
@@ -709,7 +735,74 @@ public sealed partial class LibraryPage : Page, ITabbedPage
         return false;
     }
 
-    private void PlayWith_Click(object sender, RoutedEventArgs e) => OpenDetails();
+    private void PlayWith_Click(object sender, RoutedEventArgs e) => OpenPlayWith();
+
+    /// The Play with… panel slides in from the right over the art.
+    private void OpenPlayWith()
+    {
+        if (DetailsView.Visibility != Visibility.Visible) OpenDetails();
+        if (PlayWithPanel.Visibility == Visibility.Visible) return;
+        PlayWithPanel.Visibility = Visibility.Visible;
+        Animate(PlayWithSlide, "X", 0, 220);
+        DetailScroll.ChangeView(null, 0, null, true);
+        GameProfileRow.Focus(FocusState.Keyboard);
+        if (!GameProfileRow.IsEnabled) PadRows.Children.OfType<Button>().FirstOrDefault()?.Focus(FocusState.Keyboard);
+    }
+
+    private bool ClosePlayWith()
+    {
+        if (PlayWithPanel.Visibility != Visibility.Visible) return false;
+        PlayWithSlide.X = PlayWithPanel.Width;
+        PlayWithPanel.Visibility = Visibility.Collapsed;
+        PlayWithButton.Focus(FocusState.Keyboard);
+        return true;
+    }
+
+    private void DescMore_Click(object sender, RoutedEventArgs e)
+    {
+        bool open = DetailDescription.MaxLines == 0;
+        DetailDescription.MaxLines = open ? 2 : 0;
+        DescMore.Content = open ? "More" : "Less";
+    }
+
+    // ---- the pictures behind the game's page ----
+
+    private void ShowPicture()
+    {
+        string art = _pictures.Count > 0 ? _pictures[_picture % _pictures.Count] : _selected?.Artwork ?? "";
+        DetailBlurBrush.ImageSource = LoadPicture(art, 1920);
+        DetailBlur.Opacity = _pictures.Count > 0 ? 1 : 0.35; // a cover stretched that far is only a hint
+        PictureBar.Visibility = _pictures.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        UsePictureItem.Visibility = _pictures.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        PictureDots.Children.Clear();
+        for (int i = 0; i < _pictures.Count; i++)
+        {
+            bool on = i == _picture % Math.Max(1, _pictures.Count);
+            PictureDots.Children.Add(new Border
+            {
+                Width = on ? 22 : 6,
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                Background = (Brush)Application.Current.Resources[on ? "DxoText" : "DxoTextMuted"],
+            });
+        }
+    }
+
+    private void NextPicture_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pictures.Count < 2) return;
+        _picture = (_picture + 1) % _pictures.Count;
+        ShowPicture();
+    }
+
+    private void UsePicture_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is not { } g || _pictures.Count == 0) return;
+        g.Background = _pictures[_picture % _pictures.Count];
+        GameLibrary.Save(_games);
+        ShowGameBackdrop(resetSlideshow: false);
+        SetStatus("That picture is now this game's backdrop.");
+    }
 
     // ================= search, source, sort =================
 
@@ -757,11 +850,14 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     private void OpenDetails()
     {
         if (_selected is null) return;
+        _picture = 0;
+        DescMore.Content = "More";
+        DetailDescription.MaxLines = 2;
         FillDetails();
         LibraryView.IsHitTestVisible = false;
+        LibraryContent.Visibility = Visibility.Collapsed; // nothing of the library shows through
         DetailsView.Visibility = Visibility.Visible;
         Animate(DetailsView, "Opacity", 1, 220);
-        DetailScroll.ChangeView(null, 0, null, true);
         PlayButton.Focus(FocusState.Keyboard);
         MeasureSizeIfNeeded(_selected);
     }
@@ -770,11 +866,14 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     public bool CloseDetails()
     {
         if (DetailsView.Visibility != Visibility.Visible) return false;
-        StopTrailer();
+        // One step at a time: the trailer, then the Play with… panel, then the page.
+        if (TrailerHost.Visibility == Visibility.Visible) { StopTrailer(); PlayButton.Focus(FocusState.Keyboard); return true; }
+        if (ClosePlayWith()) return true;
         DetailsView.Opacity = 0;
         DetailsView.Visibility = Visibility.Collapsed;
         _hoverAt = _lastPointer; // wherever the mouse rests now is not a hover
         LibraryView.IsHitTestVisible = true;
+        LibraryContent.Visibility = Visibility.Visible;
         ShowGames(); // profile badges and the hero may have changed
         FocusSelected();
         return true;
@@ -789,10 +888,14 @@ public sealed partial class LibraryPage : Page, ITabbedPage
         try
         {
             StopTrailer();
-            var pictures = GameLibrary.AllBackdrops(g);
-            string art = pictures.Count > 0 ? pictures[0] : g.Artwork;
-            DetailBlurBrush.ImageSource = LoadPicture(art, 1920);
-            DetailBlur.Opacity = pictures.Count > 0 ? 0.95 : 0.35;
+            _pictures = GameLibrary.AllBackdrops(g);
+            ShowPicture();
+            PlayWithGame.Text = g.Name;
+            string? profile = ProfileLabel(g);
+            DetailProfile.Text = profile is null ? "Uses the active profile" : $"Profile: {profile}";
+            DetailOutput.Text = OutputLabel(g);
+            ShowEsrb(g, DetailEsrb, DetailEsrbCode, DetailEsrbName);
+            DescMore.Visibility = g.Description.Length > 160 ? Visibility.Visible : Visibility.Collapsed;
             DetailName.Text = g.Name;
             DetailMeta.Text = MetaLine(g).ToUpperInvariant();
             DetailDescription.Text = g.Description;
@@ -812,12 +915,11 @@ public sealed partial class LibraryPage : Page, ITabbedPage
 
             RawgCredit.Visibility = g.DetailsFrom == "RAWG" ? Visibility.Visible : Visibility.Collapsed; // RAWG asks for a link back
             TrailerButton.Visibility = g.TrailerUrl.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            FillBackdropPicker(g);
-            FavouriteText.Text = g.Favourite ? "Favourite" : "Add to favourites";
+            ToolTipService.SetToolTip(FavouriteButton, g.Favourite ? "Remove from favourites" : "Add to favourites");
             FavouriteIcon.Glyph = g.Favourite ? "" : "";
             string? launcher = LauncherName(g);
-            LauncherButton.Visibility = launcher is null ? Visibility.Collapsed : Visibility.Visible;
-            LauncherText.Text = launcher is null ? "" : $"Open in {launcher}";
+            LauncherItem.Visibility = launcher is null ? Visibility.Collapsed : Visibility.Visible;
+            LauncherItem.Text = launcher is null ? "" : $"Open in {launcher}";
             AchievementsItem.Visibility = g.SteamAppId != 0 ? Visibility.Visible : Visibility.Collapsed;
             FolderItem.IsEnabled = GameLibrary.InstallFolder(g).Length > 0;
         }
@@ -968,50 +1070,10 @@ public sealed partial class LibraryPage : Page, ITabbedPage
         FillDetails();
     }
 
-    /// Small pictures of the game's backdrops; picking one makes it the game's
-    /// backdrop. Only with "pick one" in Settings and more than one backdrop.
-    private void FillBackdropPicker(LibraryGame g)
-    {
-        BackdropPicker.Children.Clear();
-        var pictures = GameLibrary.AllBackdrops(g);
-        bool show = App.Settings.BackdropMode != "Slideshow" && pictures.Count > 1;
-        BackdropPicker.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (!show) return;
-        var accent = (Brush)Application.Current.Resources["DxoAccent"];
-        foreach (string path in pictures)
-        {
-            bool chosen = string.Equals(path, g.Background, StringComparison.OrdinalIgnoreCase);
-            var thumb = new Button
-            {
-                Width = 120,
-                Height = 68,
-                Padding = new Thickness(0),
-                CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(chosen ? 3 : 1),
-                BorderBrush = chosen ? accent : new SolidColorBrush(Windows.UI.Color.FromArgb(0x66, 0x80, 0x80, 0x80)),
-                Content = new Image { Source = LoadPicture(path, 240), Stretch = Stretch.UniformToFill },
-                Tag = path,
-            };
-            ToolTipService.SetToolTip(thumb, chosen ? "This game's backdrop" : "Use this backdrop");
-            string mine = path;
-            thumb.Click += (_, _) =>
-            {
-                g.Background = mine;
-                GameLibrary.Save(_games);
-                DetailBlurBrush.ImageSource = LoadPicture(mine, 1920);
-                FillBackdropPicker(g);
-                if (BackdropPicker.Children.OfType<Button>().FirstOrDefault(b => ReferenceEquals(b.Tag, mine)) is { } again)
-                    again.Focus(FocusState.Programmatic);
-                ShowGameBackdrop(resetSlideshow: false);
-            };
-            BackdropPicker.Children.Add(thumb);
-        }
-    }
-
     /// "Steam  ·  Developer  ·  2020", leaving out what isn't known.
     private static string MetaLine(LibraryGame g)
     {
-        var parts = new List<string> { SourceName(g.Source) };
+        var parts = new List<string> { DisplaySource(g) };
         if (g.Developer.Length > 0) parts.Add(g.Developer);
         if (Year(g) is { Length: > 0 } y) parts.Add(y);
         return string.Join("  ·  ", parts);
@@ -1515,6 +1577,7 @@ public sealed partial class LibraryPage : Page, ITabbedPage
             g.Developer = picked.Developer;
             g.ReleaseDate = picked.ReleaseDate;
             g.TrailerUrl = picked.TrailerUrl;
+            if (picked.Esrb.Length > 0) g.Esrb = picked.Esrb;
             g.DetailsFrom = picked.Source;
             SetStatus($"Downloading pictures for {g.Name}...");
             try
