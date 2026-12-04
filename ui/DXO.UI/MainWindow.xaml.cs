@@ -866,6 +866,7 @@ public sealed partial class MainWindow : Window
         if (ContentFrame.Content is ProfileEditorPage editor) { editor.CycleTab(step); return; }
         if (ContentFrame.Content is ControllersPage hub) { hub.CycleTab(step); return; }
         if (ContentFrame.Content is ChordsPage shortcuts) { shortcuts.CycleMode(); return; }
+        if (ContentFrame.Content is LibraryPage games) { games.CycleSection(step); return; }
         var items = Nav.MenuItems.OfType<NavigationViewItem>().ToList();
         if (items.Count == 0) return;
         int i = Nav.SelectedItem is NavigationViewItem cur ? items.IndexOf(cur) : -1;
@@ -963,7 +964,7 @@ public sealed partial class MainWindow : Window
     {
         RememberFocus();
         ContentFrame.Navigate(page, parameter, new SuppressNavigationTransitionInfo());
-        CycleHint.Text = page == typeof(ProfileEditorPage) || page == typeof(ControllersPage) || page == typeof(ChordsPage) ? "Switch tab" : "Switch page";
+        CycleHint.Text = page == typeof(ProfileEditorPage) || page == typeof(ControllersPage) || page == typeof(ChordsPage) ? "Switch tab" : page == typeof(LibraryPage) ? "Switch section" : "Switch page";
         if (ContentFrame.Content is FrameworkElement shown) RestoreFocusWhenLoaded(shown);
         double k = App.Settings.TransitionAnimationScale;
         if (k <= 0 || ContentFrame.Content is not UIElement el) return;

@@ -19,7 +19,7 @@ using DXO.UI.Services;
 
 namespace DXO.UI.Views;
 
-/// One tile in the row.
+/// One cover, in the row or the grid.
 public sealed class LibraryItem : INotifyPropertyChanged
 {
     public LibraryGame Game { get; }
@@ -27,12 +27,16 @@ public sealed class LibraryItem : INotifyPropertyChanged
     public string Initials { get; private set; }
     public ImageSource? Cover { get; private set; }
     public Visibility StarVisibility => Game.Favourite ? Visibility.Visible : Visibility.Collapsed;
-    /// Tile size from Settings (box-art shape, 2:3).
-    public double TileWidth => LibraryPage.TileWidth;
-    public double TileHeight => LibraryPage.TileHeight;
+    /// Added in the last week and not played yet.
+    public Visibility NewVisibility =>
+        Game.LastPlayed is null && Game.Added is DateTime a && DateTime.Now - a < TimeSpan.FromDays(7) ? Visibility.Visible : Visibility.Collapsed;
+    /// The game has a profile of its own.
+    public bool Linked { get; }
+    public Visibility LinkVisibility => Linked ? Visibility.Visible : Visibility.Collapsed;
+    public string ProfileText { get; }
 
     private bool _highlighted;
-    /// The highlighted tile shows its name.
+    /// The highlighted cover in the grid shows its name.
     public bool Highlighted
     {
         get => _highlighted;
@@ -47,64 +51,57 @@ public sealed class LibraryItem : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public LibraryItem(LibraryGame game)
+    public LibraryItem(LibraryGame game, string? profile, bool linked)
     {
         Game = game;
-        Cover = LibraryPage.LoadPicture(game.Artwork, 300);
-        // With a cover there is nothing to show behind it; without one, the game's initials.
+        Linked = linked;
+        ProfileText = profile ?? "Uses the active profile";
+        Cover = LibraryPage.LoadPicture(game.Artwork, 400);
         Initials = Cover is null ? LibraryPage.InitialsOf(game.Name) : "";
     }
 
     /// The game got a new cover (or name): redraw just this tile.
     public void Refresh()
     {
-        Cover = LibraryPage.LoadPicture(Game.Artwork, 300);
+        Cover = LibraryPage.LoadPicture(Game.Artwork, 400);
         Initials = Cover is null ? LibraryPage.InitialsOf(Game.Name) : "";
-        foreach (string p in new[] { nameof(Cover), nameof(Initials), nameof(Name), nameof(StarVisibility) })
+        foreach (string p in new[] { nameof(Cover), nameof(Initials), nameof(Name), nameof(StarVisibility), nameof(NewVisibility) })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
     }
 }
 
-/// Milestone 7.1: the Games page, console style.
+/// The Play page, built for the sofa.
 ///
-/// Library: the highlighted game's artwork fills the page (fading from one
-/// game to the next); one row of square tiles at the bottom slides along as
-/// the highlight moves, most recently played first; round icons at the top
-/// search, filter, scan and add. Hovering a tile with the mouse highlights it.
-///
-/// Details: one click (or Cross / A, or Options / Menu) opens the game's own
-/// screen, laid out like a console game card: cover and facts, the wide
-/// picture or trailer, the description, and Play / achievements / launcher /
-/// game details along the bottom. Circle / B goes back.
-public sealed partial class LibraryPage : Page
+/// Four sections across the top, moved between with L1 / R1: Jump back in
+/// (the focused game large over its own art, with a row of covers along the
+/// bottom where the focused one is much larger), All games, Favourites and
+/// With a profile (big covers in a grid). Each game shows the profile and
+/// output it will run with. Cross / A (or a click) opens the game's page:
+/// Play, its profile for every controller and for each one, what games see
+/// from each controller, and "remember" for that. Circle / B goes back.
+public sealed partial class LibraryPage : Page, ITabbedPage
 {
-    private const string AllGames = "All games", Favourites = "Favourites";
-    /// How much larger the highlighted tile is drawn.
-    private const double Zoom = 1.14;
+    private const int Jump = 0, All = 1, Favs = 2, Linked = 3;
     private const int SlideMs = 180, FadeMs = 420;
-    /// Tile size: Settings > Games page > Tile size scales the normal 140 x 210.
+    /// Cover sizes in the Jump back in row: the focused one is much larger.
     public static double TileScale => Math.Clamp(App.Settings.GameTileScale, 0.75, 1.5);
-    public static double TileWidth => Math.Round(140 * TileScale);
-    public static double TileHeight => Math.Round(210 * TileScale);
-    /// How long each backdrop stays in a slideshow.
+    private static double SmallW => Math.Round(118 * TileScale);
+    private static double SmallH => Math.Round(177 * TileScale);
+    private static double BigW => Math.Round(192 * TileScale);
+    private static double BigH => Math.Round(288 * TileScale);
     private static readonly TimeSpan SlideshowStep = TimeSpan.FromSeconds(12);
 
     private List<LibraryGame> _games = new();
     private LibraryGame? _selected;
-    private string _query = "", _filter = AllGames;
-    private bool _loading, _started, _filling, _fromHover;
+    private int _section = Jump;
+    private string _query = "", _source = "", _sort = "recent";
+    private bool _loading, _started, _filling, _fromHover, _fillingDetails;
     private Border _front;
     private string _gifShown = "";
     private string _backdropShown = "\0";
-    /// The trailer panel's own player, kept only so its failure handler is hooked once.
     private MediaPlayer? _player;
-    private LibraryGame? _infoFor;
-    private string _status = "";
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _statusTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _statusTimer, _clock;
     private ScrollViewer? _rowScroller;
-    /// Where the mouse was the last time hovering picked a tile. A tile that
-    /// slides under a mouse that hasn't moved (the row scrolling) is not a hover:
-    /// treating it as one made the row chase the mouse and shake side to side.
     private Windows.Foundation.Point? _hoverAt;
     private Windows.Foundation.Point? _lastPointer;
     private MediaPlayer? _bgPlayer;
@@ -112,13 +109,13 @@ public sealed partial class LibraryPage : Page
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _videoDelay, _slideshow;
     private int _slideIndex;
     private readonly CancellationTokenSource _leaving = new();
+    private HashSet<string> _linked = new(StringComparer.OrdinalIgnoreCase);
 
     public LibraryPage()
     {
         InitializeComponent();
         _front = BackdropA;
-        // The row is as tall as the tiles plus room for the highlighted one to grow.
-        GameGrid.Height = TileHeight * Zoom + 32;
+        GameGrid.Height = BigH + 34;
         if (App.Settings.LivingBackdrop) StartLivingBackdrop();
         _videoDelay = DispatcherQueue.CreateTimer();
         _videoDelay.Interval = TimeSpan.FromMilliseconds(450); // don't start a video for every tile passed over
@@ -128,52 +125,62 @@ public sealed partial class LibraryPage : Page
         _slideshow.Interval = SlideshowStep;
         _slideshow.Tick += (_, _) => NextSlide();
         if (App.Settings.BackdropMode == "Slideshow") _slideshow.Start();
+        _clock = DispatcherQueue.CreateTimer();
+        _clock.Interval = TimeSpan.FromSeconds(15);
+        _clock.Tick += (_, _) => ShowClock();
+        _clock.Start();
+        ShowClock();
         Loaded += OnLoaded;
         LibraryView.SizeChanged += (_, e) => SizeBackdrop(e.NewSize);
-        // Track the mouse across the whole page, including over the details screen.
         AddHandler(PointerMovedEvent, new PointerEventHandler((_, e) => _lastPointer = e.GetCurrentPoint(null).Position), handledEventsToo: true);
-        // Keep the name under its tile while the row slides or the window is resized.
-        InfoLayer.SizeChanged += (_, _) => PlaceInfo();
-        GameGrid.Loaded += (_, _) =>
-        {
-            _rowScroller ??= FindScroller(GameGrid);
-            if (_rowScroller is not null) _rowScroller.ViewChanged += (_, _) => PlaceInfo();
-        };
+        GameGrid.Loaded += (_, _) => _rowScroller ??= FindScroller(GameGrid);
         Unloaded += (_, _) =>
         {
             _leaving.Cancel(); // stop looking things up when the page goes away
             StopTrailer();
             _slideshow?.Stop();
             _videoDelay?.Stop();
+            _clock?.Stop();
             StopBackdropVideo();
         };
 
-        // Moving the highlight with the pad or the arrow keys picks the game, so the
-        // backdrop follows without a button press.
-        GameGrid.GotFocus += (_, e) =>
+        // Moving focus with the pad or the arrow keys picks the game, so the art follows.
+        foreach (var grid in new[] { GameGrid, AllGrid })
         {
-            if (e.OriginalSource is GridViewItem c && GameGrid.ItemFromContainer(c) is LibraryItem it
-                && !ReferenceEquals(GameGrid.SelectedItem, it))
-                GameGrid.SelectedItem = it;
-        };
-        // Tiles are created as they scroll into view: size them, and let the mouse highlight them.
+            var g = grid;
+            g.GotFocus += (_, e) =>
+            {
+                if (e.OriginalSource is GridViewItem c && g.ItemFromContainer(c) is LibraryItem it && !ReferenceEquals(g.SelectedItem, it))
+                    g.SelectedItem = it;
+            };
+        }
+        // Row tiles are created as they scroll into view: size them, and let the mouse highlight them.
         GameGrid.ContainerContentChanging += (_, a) =>
         {
             if (a.ItemContainer is not GridViewItem c) return;
-            SetZoom(c, ReferenceEquals((a.Item as LibraryItem)?.Game, _selected), animate: false);
-            if (c.Tag as string == "hooked") return; // containers are reused: hook each once
-            c.Tag = "hooked";
-            c.PointerEntered += (_, e) =>
-            {
-                if (DetailsView.Visibility == Visibility.Visible) return;
-                var at = e.GetCurrentPoint(null).Position;
-                if (_hoverAt is { } was && Math.Abs(at.X - was.X) < 3 && Math.Abs(at.Y - was.Y) < 3) return; // mouse didn't move
-                _hoverAt = at;
-                if (GameGrid.ItemFromContainer(c) is not LibraryItem it || ReferenceEquals(GameGrid.SelectedItem, it)) return;
-                _fromHover = true; // the tile is already under the mouse: don't slide the row
-                GameGrid.SelectedItem = it;
-                _fromHover = false;
-            };
+            SizeTile(c, ReferenceEquals((a.Item as LibraryItem)?.Game, _selected), animate: false);
+            HookHover(GameGrid, c);
+        };
+        AllGrid.ContainerContentChanging += (_, a) =>
+        {
+            if (a.ItemContainer is GridViewItem c) HookHover(AllGrid, c);
+        };
+    }
+
+    private void HookHover(GridView grid, GridViewItem c)
+    {
+        if (c.Tag as string == "hooked") return; // containers are reused: hook each once
+        c.Tag = "hooked";
+        c.PointerEntered += (_, e) =>
+        {
+            if (DetailsView.Visibility == Visibility.Visible) return;
+            var at = e.GetCurrentPoint(null).Position;
+            if (_hoverAt is { } was && Math.Abs(at.X - was.X) < 3 && Math.Abs(at.Y - was.Y) < 3) return; // mouse didn't move
+            _hoverAt = at;
+            if (grid.ItemFromContainer(c) is not LibraryItem it || ReferenceEquals(grid.SelectedItem, it)) return;
+            _fromHover = true; // the tile is already under the mouse: don't slide the row
+            grid.SelectedItem = it;
+            _fromHover = false;
         };
     }
 
@@ -184,11 +191,25 @@ public sealed partial class LibraryPage : Page
         try
         {
             _games = GameLibrary.Load();
-            ShowGames();
+            SetSection(Jump, focus: false);
             if (_games.Count == 0) await ScanAsync(); // first visit: look for installed games
             await FillMissingAsync();
         }
         catch (Exception ex) { App.LogCrash("LibraryPage", ex); }
+    }
+
+    /// The clock and the selected controller's battery, top right.
+    private void ShowClock()
+    {
+        ClockText.Text = DateTime.Now.ToString("t");
+        try
+        {
+            var pad = App.Engine?.ListPads().OrderByDescending(p => p.Selected).FirstOrDefault();
+            PadPill.Visibility = pad is null ? Visibility.Collapsed : Visibility.Visible;
+            if (pad is not null)
+                PadText.Text = pad.BatteryPercent is > 0 and <= 100 ? $"P{pad.Slot + 1} · {pad.BatteryPercent}%" : $"P{pad.Slot + 1}";
+        }
+        catch (Exception ex) { App.LogCrash("LibraryPage.Clock", ex); }
     }
 
     // ================= pictures and animation =================
@@ -380,88 +401,198 @@ public sealed partial class LibraryPage : Page
         _front = next;
     }
 
-    /// Draw a tile larger without moving its neighbours: it grows upwards
-    /// from its bottom edge, over the row's top padding.
-    private static void SetZoom(GridViewItem tile, bool on, bool animate)
+    // ================= sections =================
+
+    private Button SectionButton(int s) => s switch { All => SectionAll, Favs => SectionFav, Linked => SectionLinked, _ => SectionJump };
+
+    private void Section_Click(object sender, RoutedEventArgs e)
     {
-        if (tile.RenderTransform is not ScaleTransform scale)
-        {
-            scale = new ScaleTransform { ScaleX = 1, ScaleY = 1 };
-            tile.RenderTransform = scale;
-            tile.RenderTransformOrigin = new Windows.Foundation.Point(0.5, 1);
-        }
-        double to = on ? Zoom : 1;
-        Canvas.SetZIndex(tile, on ? 1 : 0);
-        if (!animate)
-        {
-            scale.ScaleX = scale.ScaleY = to;
-            return;
-        }
-        Animate(scale, "ScaleX", to, SlideMs);
-        Animate(scale, "ScaleY", to, SlideMs);
+        if (sender is Button { Tag: string t } && int.TryParse(t, out int s)) SetSection(s, focus: true);
     }
 
-    // ================= the row =================
+    /// L1 / R1 on the pad.
+    public void CycleSection(int step)
+    {
+        if (DetailsView.Visibility == Visibility.Visible) return;
+        SetSection(((_section + step) % 4 + 4) % 4, focus: true);
+    }
+
+    /// Back from a cover: focus the section words first, then (next Back) the sidebar.
+    public bool FocusTabs()
+    {
+        var b = SectionButton(_section);
+        if (FocusManager.GetFocusedElement(XamlRoot) is DependencyObject d && IsInside(d, SectionBar)) return false;
+        b.Focus(FocusState.Keyboard);
+        return true;
+    }
+
+    private static bool IsInside(DependencyObject d, DependencyObject parent)
+    {
+        for (var x = d; x is not null; x = VisualTreeHelper.GetParent(x))
+            if (ReferenceEquals(x, parent)) return true;
+        return false;
+    }
+
+    private void SetSection(int s, bool focus)
+    {
+        _section = s;
+        foreach (int i in new[] { Jump, All, Favs, Linked })
+        {
+            var b = SectionButton(i);
+            bool on = i == s;
+            b.FontWeight = on ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
+            b.Foreground = (Brush)Application.Current.Resources[on ? "DxoText" : "DxoTextMuted"];
+        }
+        bool jump = s == Jump;
+        JumpView.Visibility = jump ? Visibility.Visible : Visibility.Collapsed;
+        GridSection.Visibility = jump ? Visibility.Collapsed : Visibility.Visible;
+        Animate(GridDim, "Opacity", jump ? 0 : 1, 260);
+        ShowGames();
+        if (focus) FocusSelected();
+    }
+
+    /// Keyboard focus on the highlighted cover, so the pad carries on from there.
+    private void FocusSelected()
+    {
+        var grid = _section == Jump ? GameGrid : AllGrid;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (grid.SelectedItem is not null && grid.ContainerFromItem(grid.SelectedItem) is Control tile) tile.Focus(FocusState.Keyboard);
+            else SectionButton(_section).Focus(FocusState.Keyboard);
+        });
+    }
+
+    // ================= the covers =================
+
+    /// Draw a row cover large or small. Its neighbours move along with it: the
+    /// focused one really is bigger, not just zoomed over the others.
+    private static void SizeTile(GridViewItem tile, bool big, bool animate)
+    {
+        if (tile.ContentTemplateRoot is not FrameworkElement root) return;
+        Canvas.SetZIndex(tile, big ? 1 : 0);
+        double w = big ? BigW : SmallW, h = big ? BigH : SmallH;
+        // A new tile has no size yet (Auto): give it one, so the animation has a start.
+        if (double.IsNaN(root.Width)) root.Width = SmallW;
+        if (double.IsNaN(root.Height)) root.Height = SmallH;
+        // Always through an animation (1 ms when not animating): a finished animation
+        // holds its value, so a plain assignment afterwards would be ignored.
+        int ms = animate ? SlideMs : 1;
+        var sb = new Storyboard();
+        foreach (var (prop, to) in new[] { ("Width", w), ("Height", h) })
+        {
+            var a = new DoubleAnimation
+            {
+                To = to,
+                Duration = TimeSpan.FromMilliseconds(ms),
+                EnableDependentAnimation = true,
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            };
+            Storyboard.SetTarget(a, root);
+            Storyboard.SetTargetProperty(a, prop);
+            sb.Children.Add(a);
+        }
+        sb.Begin();
+        tile.Opacity = big ? 1 : 0.78;
+    }
+
+    private IEnumerable<LibraryGame> Sorted(IEnumerable<LibraryGame> games) => _sort switch
+    {
+        "name" => games.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
+        "played" => games.OrderByDescending(g => g.PlayedMinutes).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
+        // Most recently played first; then the newest additions; then A to Z.
+        _ => games.OrderByDescending(g => g.LastPlayed ?? DateTime.MinValue)
+                  .ThenByDescending(g => g.Added ?? DateTime.MinValue)
+                  .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
+    };
+
+    private static string SourceName(string source) => source == "Manual" ? "Added by you" : source;
 
     private void ShowGames()
     {
-        var shown = _games.Where(g => !g.Hidden)
-            .Where(g => _query.Length == 0 || g.Name.Contains(_query, StringComparison.CurrentCultureIgnoreCase))
-            .Where(g => _filter == AllGames || (_filter == Favourites ? g.Favourite : HasGenre(g, _filter)))
-            // Most recently played first; games never played follow, A to Z.
-            .OrderByDescending(g => g.LastPlayed ?? DateTime.MinValue)
-            .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => new LibraryItem(g)).ToList();
+        try { _linked = GameLinks.LinkedExes(); }
+        catch (Exception ex) { App.LogCrash("LibraryPage.Linked", ex); }
+        bool IsLinked(LibraryGame g) => g.Exe.Length > 0 && _linked.Contains(g.Exe);
 
-        // Keep the highlighted game if it is still shown; otherwise highlight the first.
+        var visible = _games.Where(g => !g.Hidden).ToList();
+        var pool = visible.Where(g => _query.Length == 0 || g.Name.Contains(_query, StringComparison.CurrentCultureIgnoreCase));
+        if (_section != Jump && _source.Length > 0) pool = pool.Where(g => g.Source == _source);
+        if (_section == Favs) pool = pool.Where(g => g.Favourite);
+        if (_section == Linked) pool = pool.Where(IsLinked);
+        var order = _section == Jump ? pool.OrderByDescending(g => g.LastPlayed ?? DateTime.MinValue)
+                                           .ThenByDescending(g => g.Added ?? DateTime.MinValue)
+                                           .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+                                     : Sorted(pool);
+        var shown = order.Select(g => new LibraryItem(g, ProfileLabel(g), IsLinked(g))).ToList();
+
+        var grid = _section == Jump ? GameGrid : AllGrid;
         var pick = shown.FirstOrDefault(i => ReferenceEquals(i.Game, _selected)) ?? shown.FirstOrDefault();
         _selected = pick?.Game;
-        double offset = _rowScroller?.HorizontalOffset ?? 0;
         _loading = true;
-        GameGrid.ItemsSource = shown;
-        GameGrid.SelectedItem = pick;
+        grid.ItemsSource = shown;
+        grid.SelectedItem = pick;
         _loading = false;
-        // A new list starts scrolled to the beginning: put the row back where it was.
-        if (offset > 0) _rowScroller?.ChangeView(offset, null, null, disableAnimation: true);
         Highlight(animate: false);
 
-        bool filtered = _query.Length > 0 || _filter != AllGames;
-        RowCaption.Text = _filter != AllGames ? _filter : _query.Length > 0 ? "Search" : "Recently played";
-        RowTitle.Text = filtered ? "Your games" : "Jump back in";
+        SearchLabel.Text = _query.Length > 0 ? $"“{_query}”" : "Search";
         bool none = shown.Count == 0;
-        EmptyState.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
-        if (none && !ScanRing.IsActive)
-            EmptyText.Text = _games.Any(g => !g.Hidden)
-                ? "No games match."
-                : "No games yet. Use the round buttons at the top to scan for installed games or add one yourself.";
+        bool emptyLibrary = visible.Count == 0;
+        if (_section == Jump)
+        {
+            bool played = visible.Any(g => g.LastPlayed is not null);
+            ShelfTitle.Text = _query.Length > 0 ? "SEARCH" : played ? "RECENTLY PLAYED" : "YOUR GAMES";
+            HeroPanel.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
+            ShelfTitle.Visibility = GameGrid.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
+            EmptyState.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
+            if (none && !ScanRing.IsActive)
+            {
+                EmptyTitle.Text = emptyLibrary ? "Find the games on this PC" : "Nothing matches";
+                EmptyText.Text = emptyLibrary
+                    ? "DXO reads the install lists of Steam, Epic and GOG on this computer, then fills in covers and descriptions."
+                    : "Try another name, or clear the search.";
+            }
+        }
+        else
+        {
+            GridEmpty.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
+            GridEmpty.Text = emptyLibrary ? "No games yet. Scan this PC or add one."
+                : _section == Favs && _query.Length == 0 && _source.Length == 0 ? "No favourites yet. Open a game and choose Favourite."
+                : _section == Linked && _query.Length == 0 && _source.Length == 0 ? "No game has its own profile yet. Open a game to give it one."
+                : "Nothing matches.";
+            SourceLabel.Text = "Source: " + (_source.Length == 0 ? "All" : SourceName(_source));
+            SortLabel.Text = "Sort: " + (_sort switch { "name" => "Name", "played" => "Most played", _ => "Recently played" });
+        }
     }
 
-    /// A game's genre text can list more than one ("Action, RPG").
-    private static bool HasGenre(LibraryGame g, string genre) =>
-        g.Genre.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Any(x => x.Equals(genre, StringComparison.CurrentCultureIgnoreCase));
+    /// The profile a game runs with on the selected controller, or null = the active one.
+    private static string? ProfileLabel(LibraryGame g)
+    {
+        if (g.Exe.Length == 0) return null;
+        try
+        {
+            var pad = App.Engine?.ListPads().OrderByDescending(p => p.Selected).FirstOrDefault();
+            return pad is null ? GameLinks.GameProfile(g.Exe) : GameLinks.EffectiveProfile(pad.Slot, g.Exe);
+        }
+        catch { return null; }
+    }
 
-    /// Show which game is highlighted: its name on the tile, the tile drawn
-    /// larger, the row slid so it is in view, and its artwork behind the page.
+    /// Show which game is highlighted: the cover large, the row slid so it is
+    /// in view, its words in the hero, and its art behind the page.
     private void Highlight(bool animate)
     {
-        foreach (object o in GameGrid.Items)
+        var grid = _section == Jump ? GameGrid : AllGrid;
+        foreach (object o in grid.Items)
         {
             if (o is not LibraryItem it) continue;
             bool on = ReferenceEquals(it.Game, _selected);
             it.Highlighted = on;
-            if (GameGrid.ContainerFromItem(o) is not GridViewItem c) continue;
-            SetZoom(c, on, animate);
+            if (grid.ContainerFromItem(o) is not GridViewItem c) continue;
+            if (grid == GameGrid) SizeTile(c, on, animate);
             if (on && animate && !_fromHover)
-                c.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, HorizontalAlignmentRatio = 0.35 });
+                c.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, HorizontalAlignmentRatio = 0.1, VerticalAlignmentRatio = 0.3 });
         }
-
-        ShowInfo();
-
+        ShowHero();
         ShowGameBackdrop(resetSlideshow: true);
     }
-
-    // ================= the name under the highlighted tile =================
 
     private static ScrollViewer? FindScroller(DependencyObject root)
     {
@@ -474,88 +605,51 @@ public sealed partial class LibraryPage : Page
         return null;
     }
 
-    /// Fill in the name and the line under it; fade in when the game changes.
-    private void ShowInfo()
+    private static List<string> Genres(LibraryGame g) =>
+        g.Genre.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(4).ToList();
+
+    private static string Year(LibraryGame g)
     {
-        var g = _selected;
-        bool changed = !ReferenceEquals(g, _infoFor);
-        _infoFor = g;
-        InfoTitle.Text = g?.Name ?? "";
-        ShowSubLine();
-        if (changed && g is not null)
-        {
-            InfoPanel.Opacity = 0;
-            Animate(InfoPanel, "Opacity", 1, 220);
-        }
-        // The tile may only just have been laid out or started sliding: place the text once it has.
-        PlaceInfo();
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PlaceInfo);
+        var year = Regex.Match(g.ReleaseDate, @"\b(19|20)\d{2}\b");
+        return year.Success ? year.Value : "";
     }
 
-    /// The second line: a message if one is showing, otherwise the most useful
-    /// thing about the game (not installed / time played / genre).
-    private void ShowSubLine()
+    /// The hero: name, who made it, genres, a few lines about it, and what it runs with.
+    private void ShowHero()
     {
-        InfoIcon.Visibility = Visibility.Collapsed;
-        if (_status.Length > 0)
-        {
-            InfoSub.Text = _status;
-            return;
-        }
-        if (_selected is not { } g)
-        {
-            InfoSub.Text = "";
-            return;
-        }
-        bool onDisk = (g.Path.Length > 0 && File.Exists(g.Path)) || (g.Folder.Length > 0 && Directory.Exists(g.Folder));
-        if (!onDisk && g.SteamAppId == 0)
-        {
-            InfoIcon.Glyph = "\uE896"; // download arrow
-            InfoIcon.Visibility = Visibility.Visible;
-            InfoSub.Text = g.Exe.Length == 0 && g.Path.Length == 0 ? "PROGRAM NOT SET" : "NOT INSTALLED";
-            return;
-        }
-        if (g.PlayedMinutes > 0 || g.LastPlayed is not null)
-        {
-            InfoIcon.Glyph = "\uE768"; // play triangle
-            InfoIcon.Visibility = Visibility.Visible;
-            var parts = new List<string>();
-            if (g.PlayedMinutes > 0) parts.Add("PLAYED " + PlayTime.Format(g.PlayedMinutes).ToUpperInvariant());
-            if (g.LastPlayed is DateTime when) parts.Add("LAST PLAYED " + WhenText(when));
-            InfoSub.Text = string.Join("  \u00B7  ", parts);
-            return;
-        }
-        InfoSub.Text = (g.Genre.Length > 0 ? g.Genre : g.Source == "Manual" ? "Added by you" : g.Source).ToUpperInvariant();
+        if (_selected is not { } g) return;
+        HeroTitle.Text = g.Name;
+        var meta = new List<string> { g.Developer.Length > 0 ? g.Developer : SourceName(g.Source) };
+        if (Year(g) is { Length: > 0 } y) meta.Add(y);
+        HeroMetaText.Text = string.Join("  •  ", meta);
+        HeroPlayed.Text = g.PlayedMinutes > 0 ? $"•  {PlayTime.Format(g.PlayedMinutes)} played"
+                        : g.LastPlayed is null ? "•  Not played yet" : "";
+        HeroGenres.ItemsSource = Genres(g);
+        HeroDescription.Text = g.Description;
+        HeroDescription.Visibility = g.Description.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        string? profile = ProfileLabel(g);
+        HeroProfile.Text = profile is null ? "Uses the active profile" : $"Profile: {profile}";
+        HeroOutput.Text = OutputLabel(g);
     }
 
-    private static string WhenText(DateTime when)
+    /// "Games see Xbox 360" for the selected controller (what the game remembers, if it does).
+    private static string OutputLabel(LibraryGame g)
     {
-        int days = (DateTime.Now.Date - when.Date).Days;
-        return days <= 0 ? "TODAY" : days == 1 ? "YESTERDAY" : days < 14 ? $"{days} DAYS AGO" : when.ToString("d MMM yyyy").ToUpperInvariant();
-    }
-
-    /// Line the text up with the highlighted tile's left edge. It may run on
-    /// under the next tiles; it only shortens at the window's edge.
-    private void PlaceInfo()
-    {
-        if (_selected is null || GameGrid.SelectedItem is null || InfoLayer.ActualWidth <= 0) return;
-        if (GameGrid.ContainerFromItem(GameGrid.SelectedItem) is not GridViewItem tile || tile.ActualWidth <= 0) return;
         try
         {
-            // Measured from the tile's centre, which the zoom doesn't move, so mid-animation is fine.
-            var centre = tile.TransformToVisual(InfoLayer).TransformPoint(new Windows.Foundation.Point(tile.ActualWidth / 2, 0));
-            double left = Math.Max(0, centre.X - tile.ActualWidth / 2 + 8); // 8 = the tile's own margin
-            Canvas.SetLeft(InfoPanel, left);
-            InfoPanel.MaxWidth = Math.Max(120, InfoLayer.ActualWidth - left - 8);
+            var pad = App.Engine?.ListPads().OrderByDescending(p => p.Selected).FirstOrDefault();
+            if (pad is null) return "No controller connected";
+            string target = g.RememberOutput && g.Outputs.TryGetValue(pad.Id, out var t) ? t : GameLinks.Output(pad.Slot);
+            return "Games see " + GameLinks.OutputName(target);
         }
-        catch (ArgumentException) { /* the tile was just recycled: the next scroll event places it */ }
+        catch { return ""; }
     }
 
-    /// A message under the highlighted game for a few seconds ("Starting...", "3 new games added").
+    /// A message for a few seconds ("Starting...", "3 new games added").
     private void SetStatus(string message)
     {
-        _status = message;
-        ShowSubLine();
+        HeroStatus.Text = GridStatus.Text = message;
+        HeroStatus.Visibility = message.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _statusTimer ??= CreateStatusTimer();
         _statusTimer.Stop();
         if (message.Length > 0) _statusTimer.Start();
@@ -566,54 +660,58 @@ public sealed partial class LibraryPage : Page
         var t = DispatcherQueue.CreateTimer();
         t.Interval = TimeSpan.FromSeconds(5);
         t.IsRepeating = false;
-        t.Tick += (_, _) =>
-        {
-            _status = "";
-            ShowSubLine();
-        };
+        t.Tick += (_, _) => SetStatus("");
         return t;
     }
 
     private void Game_Selected(object sender, SelectionChangedEventArgs e)
     {
-        if (_loading) return;
+        if (_loading || _section != Jump) return;
         _selected = (GameGrid.SelectedItem as LibraryItem)?.Game;
         Highlight(animate: true);
     }
 
-    /// One click on a tile opens that game's details.
+    private void AllGrid_Selected(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || _section == Jump) return;
+        _selected = (AllGrid.SelectedItem as LibraryItem)?.Game;
+        Highlight(animate: true);
+    }
+
+    /// One click on a cover opens that game's page.
     private void Game_Click(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is not LibraryItem it) return;
-        if (!ReferenceEquals(GameGrid.SelectedItem, it)) GameGrid.SelectedItem = it;
+        if (e.ClickedItem is not LibraryItem it || sender is not GridView grid) return;
+        if (!ReferenceEquals(grid.SelectedItem, it)) grid.SelectedItem = it;
         OpenDetails();
     }
 
     private void Game_RightTapped(object sender, RightTappedRoutedEventArgs e)
     {
-        if (e.OriginalSource is FrameworkElement { DataContext: LibraryItem it })
+        if (e.OriginalSource is FrameworkElement { DataContext: LibraryItem it } && sender is GridView grid)
         {
-            GameGrid.SelectedItem = it;
+            grid.SelectedItem = it;
             OpenDetails();
         }
     }
 
-    /// Cross / A on a tile opens its details (Cross again on PLAY starts it).
-    /// Called by the main window with the focused element; false means
-    /// "not mine, carry on as usual".
+    /// Cross / A on a cover opens its page. False means "not mine, carry on as usual".
     public bool ActivateFocused(FrameworkElement focused)
     {
         if (DetailsView.Visibility == Visibility.Visible) return false;
-        if (focused is GridViewItem c && GameGrid.ItemFromContainer(c) is LibraryItem it)
-        {
-            GameGrid.SelectedItem = it;
-            OpenDetails();
-            return true;
-        }
+        foreach (var grid in new[] { GameGrid, AllGrid })
+            if (focused is GridViewItem c && grid.ItemFromContainer(c) is LibraryItem it)
+            {
+                grid.SelectedItem = it;
+                OpenDetails();
+                return true;
+            }
         return false;
     }
 
-    // ================= search and filter =================
+    private void PlayWith_Click(object sender, RoutedEventArgs e) => OpenDetails();
+
+    // ================= search, source, sort =================
 
     private void Search_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -621,30 +719,36 @@ public sealed partial class LibraryPage : Page
         ShowGames();
     }
 
-    private void Filter_Click(object sender, RoutedEventArgs e)
+    private void Source_Click(object sender, RoutedEventArgs e)
     {
-        var genres = _games.Where(g => !g.Hidden)
-            .SelectMany(g => g.Genre.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Distinct(StringComparer.CurrentCultureIgnoreCase)
-            .OrderBy(g => g, StringComparer.CurrentCultureIgnoreCase);
+        var sources = _games.Where(g => !g.Hidden).GroupBy(g => g.Source).OrderBy(x => x.Key == "Manual").ThenBy(x => x.Key);
         var menu = new MenuFlyout();
-        foreach (string choice in new[] { AllGames, Favourites }.Concat(genres))
+        void Add(string label, string value)
         {
-            var item = new ToggleMenuFlyoutItem { Text = choice, IsChecked = choice.Equals(_filter, StringComparison.CurrentCultureIgnoreCase) };
-            string mine = choice;
-            item.Click += (_, _) =>
-            {
-                _filter = mine;
-                ShowGames();
-            };
+            var item = new ToggleMenuFlyoutItem { Text = label, IsChecked = _source == value };
+            item.Click += (_, _) => { _source = value; ShowGames(); };
             menu.Items.Add(item);
         }
-        menu.ShowAt(FilterButton);
+        Add("All", "");
+        foreach (var s in sources) Add($"{SourceName(s.Key)}  ({s.Count()})", s.Key);
+        menu.ShowAt(SourceButton);
     }
 
-    // ================= details screen =================
+    private void Sort_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new MenuFlyout();
+        foreach (var (label, value) in new[] { ("Recently played", "recent"), ("Name", "name"), ("Most played", "played") })
+        {
+            var item = new ToggleMenuFlyoutItem { Text = label, IsChecked = _sort == value };
+            item.Click += (_, _) => { _sort = value; ShowGames(); };
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(SortButton);
+    }
 
-    /// Options / Menu on the pad: open the highlighted game's details, or close them.
+    // ================= the game's page =================
+
+    /// Options / Menu on the pad: open the highlighted game's page, or close it.
     public void ToggleDetails()
     {
         if (!CloseDetails()) OpenDetails();
@@ -657,23 +761,22 @@ public sealed partial class LibraryPage : Page
         LibraryView.IsHitTestVisible = false;
         DetailsView.Visibility = Visibility.Visible;
         Animate(DetailsView, "Opacity", 1, 220);
-        // Keyboard focus, so PLAY shows its violet outline straight away, as on a console.
+        DetailScroll.ChangeView(null, 0, null, true);
         PlayButton.Focus(FocusState.Keyboard);
         MeasureSizeIfNeeded(_selected);
     }
 
-    /// Returns true if the details were open (Circle / B uses this to go back one step).
+    /// Returns true if the page was open (Circle / B uses this to go back one step).
     public bool CloseDetails()
     {
         if (DetailsView.Visibility != Visibility.Visible) return false;
         StopTrailer();
         DetailsView.Opacity = 0;
         DetailsView.Visibility = Visibility.Collapsed;
-        // Wherever the mouse is resting now (e.g. where a picture was clicked) is not a hover.
-        _hoverAt = _lastPointer;
+        _hoverAt = _lastPointer; // wherever the mouse rests now is not a hover
         LibraryView.IsHitTestVisible = true;
-        if (GameGrid.SelectedItem is not null && GameGrid.ContainerFromItem(GameGrid.SelectedItem) is Control tile)
-            tile.Focus(FocusState.Keyboard);
+        ShowGames(); // profile badges and the hero may have changed
+        FocusSelected();
         return true;
     }
 
@@ -682,38 +785,191 @@ public sealed partial class LibraryPage : Page
     private void FillDetails()
     {
         if (_selected is not { } g) return;
-        StopTrailer();
-        var cover = LoadPicture(g.Artwork, 600);
-        DetailArt.Source = cover;
-        DetailInitials.Text = cover is null ? InitialsOf(g.Name) : "";
-        string widePath = g.Background.Length > 0 ? g.Background : g.Artwork;
-        DetailWideBrush.ImageSource = LoadPicture(widePath, 1600);
-        DetailBlurBrush.ImageSource = LoadPicture(widePath, 40); // tiny, then stretched: a soft blur
-        DetailName.Text = g.Name;
-        DetailMeta.Text = MetaLine(g);
+        _fillingDetails = true;
+        try
+        {
+            StopTrailer();
+            var pictures = GameLibrary.AllBackdrops(g);
+            string art = pictures.Count > 0 ? pictures[0] : g.Artwork;
+            DetailBlurBrush.ImageSource = LoadPicture(art, 1920);
+            DetailBlur.Opacity = pictures.Count > 0 ? 0.95 : 0.35;
+            DetailName.Text = g.Name;
+            DetailMeta.Text = MetaLine(g).ToUpperInvariant();
+            DetailDescription.Text = g.Description;
+            DetailDescription.Visibility = g.Description.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        FactLastPlayed.Text = g.LastPlayed is DateTime t ? t.ToString("d") : "Not yet";
-        FactTimePlayed.Text = PlayTime.Format(g.PlayedMinutes);
-        FactReleased.Text = g.ReleaseDate.Length > 0 ? g.ReleaseDate : "Unknown";
+            FactLastPlayed.Text = g.LastPlayed is DateTime t ? WhenText(t) : "Not yet";
+            FactTimePlayed.Text = PlayTime.Format(g.PlayedMinutes);
+            FactSize.Text = g.SizeBytes > 0 ? $"{g.SizeBytes / 1e9:0.0} GB" : "—";
 
-        DetailDescription.Text = g.Description.Length > 0
-            ? g.Description
-            : "No description yet. Choose GAME DETAILS, then Edit, to add one.";
-        RawgCredit.Visibility = g.DetailsFrom == "RAWG" ? Visibility.Visible : Visibility.Collapsed; // RAWG asks for a link back
-        TrailerButton.Visibility = g.TrailerUrl.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        FillBackdropPicker(g);
+            bool hasExe = g.Exe.Length > 0;
+            GameProfileRow.IsEnabled = hasExe;
+            ExeNote.Visibility = hasExe ? Visibility.Collapsed : Visibility.Visible;
+            GameProfileValue.Text = hasExe ? GameLinks.GameProfile(g.Exe) ?? "None" : "—";
+            FillPadRows(g);
+            RememberSwitch.IsOn = g.RememberOutput;
+            SteamNote.Visibility = g.Source == "Steam" || g.SteamAppId != 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        AchievementsButton.Visibility = g.SteamAppId != 0 ? Visibility.Visible : Visibility.Collapsed;
-        string? launcher = LauncherName(g);
-        LauncherButton.Visibility = launcher is null ? Visibility.Collapsed : Visibility.Visible;
-        ToolTipService.SetToolTip(LauncherButton, launcher is null ? null : $"Open in {launcher}");
-        FavouriteItem.Text = g.Favourite ? "Remove from favourites" : "Add to favourites";
-        FolderItem.IsEnabled = GameLibrary.InstallFolder(g).Length > 0;
+            RawgCredit.Visibility = g.DetailsFrom == "RAWG" ? Visibility.Visible : Visibility.Collapsed; // RAWG asks for a link back
+            TrailerButton.Visibility = g.TrailerUrl.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            FillBackdropPicker(g);
+            FavouriteText.Text = g.Favourite ? "Favourite" : "Add to favourites";
+            FavouriteIcon.Glyph = g.Favourite ? "" : "";
+            string? launcher = LauncherName(g);
+            LauncherButton.Visibility = launcher is null ? Visibility.Collapsed : Visibility.Visible;
+            LauncherText.Text = launcher is null ? "" : $"Open in {launcher}";
+            AchievementsItem.Visibility = g.SteamAppId != 0 ? Visibility.Visible : Visibility.Collapsed;
+            FolderItem.IsEnabled = GameLibrary.InstallFolder(g).Length > 0;
+        }
+        finally { _fillingDetails = false; }
     }
 
-    /// Small pictures of the game's backdrops along the bottom of the wide
-    /// picture; picking one makes it the game's backdrop. Only with "pick one"
-    /// in Settings and more than one backdrop.
+    /// One big row: icon, label, value, chevron.
+    private static Button MakeRow(string glyph, string label, string value)
+    {
+        var grid = new Grid { ColumnSpacing = 14 };
+        foreach (var w in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+        var icon = new FontIcon { Glyph = glyph, FontSize = 18 };
+        var name = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+        var val = new TextBlock
+        {
+            Text = value,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = 240,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        var chev = new FontIcon { Glyph = "", FontSize = 12, Foreground = (Brush)Application.Current.Resources["DxoTextMuted"] };
+        Grid.SetColumn(name, 1);
+        Grid.SetColumn(val, 2);
+        Grid.SetColumn(chev, 3);
+        grid.Children.Add(icon);
+        grid.Children.Add(name);
+        grid.Children.Add(val);
+        grid.Children.Add(chev);
+        return new Button { Content = grid };
+    }
+
+    /// Each connected controller: its own profile for this game, and what games see from it.
+    private void FillPadRows(LibraryGame g)
+    {
+        PadRows.Children.Clear();
+        var pads = App.Engine?.ListPads() ?? new List<DXO.UI.Native.PadInfo>();
+        if (pads.Count == 0)
+        {
+            PadRows.Children.Add(new TextBlock
+            {
+                Text = "No controller connected. Plug one in over USB or pair it over Bluetooth to choose its profile and what games see.",
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                Margin = new Thickness(4, 10, 0, 0),
+                Foreground = (Brush)Application.Current.Resources["DxoTextSecondary"],
+            });
+            return;
+        }
+        var rowStyle = (Style)Resources["RowButton"];
+        var captionStyle = (Style)Resources["RowCaption"];
+        foreach (var p in pads)
+        {
+            var pad = p;
+            PadRows.Children.Add(new TextBlock { Text = $"P{pad.Slot + 1}  ·  {pad.Name}".ToUpperInvariant(), Style = captionStyle });
+
+            string? own = g.Exe.Length > 0 ? GameLinks.PadProfile(pad.Slot, g.Exe) : null;
+            var profileRow = MakeRow("", "Profile", own ?? "Same as all controllers");
+            profileRow.Style = rowStyle;
+            profileRow.IsEnabled = g.Exe.Length > 0;
+            profileRow.Click += (_, _) =>
+            {
+                var menu = new MenuFlyout();
+                void Add(string label, string? name)
+                {
+                    var item = new ToggleMenuFlyoutItem { Text = label, IsChecked = own == name };
+                    item.Click += (_, _) =>
+                    {
+                        if (GameLinks.SetPadProfile(pad.Slot, g.Exe, name))
+                            SetStatus(name is null ? $"{pad.Name} uses the same profile as everyone in {g.Name}." : $"{pad.Name} uses “{name}” in {g.Name}.");
+                        FillDetails();
+                    };
+                    menu.Items.Add(item);
+                }
+                Add("Same as all controllers", null);
+                menu.Items.Add(new MenuFlyoutSeparator());
+                foreach (var (_, m) in ProfileStore.All()) Add(m.Name, m.Name);
+                menu.ShowAt(profileRow);
+            };
+            PadRows.Children.Add(profileRow);
+
+            string target = g.RememberOutput && g.Outputs.TryGetValue(pad.Id, out var t) ? t : GameLinks.Output(pad.Slot);
+            var outputRow = MakeRow("", "Games see", GameLinks.OutputName(target));
+            outputRow.Style = rowStyle;
+            outputRow.Click += (_, _) =>
+            {
+                var menu = new MenuFlyout();
+                foreach (var (label, value) in new[] { ("Native (your real controller)", GameLinks.Native), ("Xbox 360", GameLinks.Xbox), ("DualShock 4", GameLinks.DualShock) })
+                {
+                    var item = new ToggleMenuFlyoutItem { Text = label, IsChecked = target == value };
+                    item.Click += (_, _) =>
+                    {
+                        if (g.RememberOutput)
+                        {
+                            g.Outputs[pad.Id] = value;
+                            GameLibrary.Save(_games);
+                        }
+                        GameLinks.SetOutput(pad.Slot, value); // that controller reconnects as the new device
+                        FillDetails();
+                    };
+                    menu.Items.Add(item);
+                }
+                menu.ShowAt(outputRow);
+            };
+            PadRows.Children.Add(outputRow);
+        }
+    }
+
+    private void GameProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is not { Exe.Length: > 0 } g) return;
+        string? current = GameLinks.GameProfile(g.Exe);
+        var menu = new MenuFlyout();
+        void Add(string label, string? name)
+        {
+            var item = new ToggleMenuFlyoutItem { Text = label, IsChecked = current == name };
+            item.Click += (_, _) =>
+            {
+                if (GameLinks.SetGameProfile(g.Exe, name))
+                    SetStatus(name is null ? $"{g.Name} no longer has its own profile." : $"{g.Name} uses “{name}”. DXO switches to it when the game is in front.");
+                FillDetails();
+            };
+            menu.Items.Add(item);
+        }
+        Add("None (use the active profile)", null);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        foreach (var (_, m) in ProfileStore.All()) Add(m.Name, m.Name);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        var create = new MenuFlyoutItem { Text = "New profile for this game", Icon = new FontIcon { Glyph = "" } };
+        create.Click += (_, _) =>
+        {
+            string? name = GameLinks.NewProfileFor(g.Name, g.Exe);
+            SetStatus(name is null ? "Couldn't create a profile for this game." : $"Created “{name}” for {g.Name}. Edit it under Profiles.");
+            FillDetails();
+        };
+        menu.Items.Add(create);
+        menu.ShowAt(GameProfileRow);
+    }
+
+    private void Remember_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_fillingDetails || _selected is not { } g) return;
+        g.RememberOutput = RememberSwitch.IsOn;
+        if (g.RememberOutput && App.Engine is { } eng)
+            foreach (var p in eng.ListPads()) g.Outputs[p.Id] = GameLinks.Output(p.Slot); // remember what's set now
+        GameLibrary.Save(_games);
+        FillDetails();
+    }
+
+    /// Small pictures of the game's backdrops; picking one makes it the game's
+    /// backdrop. Only with "pick one" in Settings and more than one backdrop.
     private void FillBackdropPicker(LibraryGame g)
     {
         BackdropPicker.Children.Clear();
@@ -730,11 +986,10 @@ public sealed partial class LibraryPage : Page
                 Width = 120,
                 Height = 68,
                 Padding = new Thickness(0),
-                CornerRadius = new CornerRadius(4),
+                CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(chosen ? 3 : 1),
-                BorderBrush = chosen ? accent : new SolidColorBrush(Windows.UI.Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)),
+                BorderBrush = chosen ? accent : new SolidColorBrush(Windows.UI.Color.FromArgb(0x66, 0x80, 0x80, 0x80)),
                 Content = new Image { Source = LoadPicture(path, 240), Stretch = Stretch.UniformToFill },
-                FocusVisualPrimaryBrush = accent,
                 Tag = path,
             };
             ToolTipService.SetToolTip(thumb, chosen ? "This game's backdrop" : "Use this backdrop");
@@ -743,31 +998,35 @@ public sealed partial class LibraryPage : Page
             {
                 g.Background = mine;
                 GameLibrary.Save(_games);
-                DetailWideBrush.ImageSource = LoadPicture(mine, 1600);
-                DetailBlurBrush.ImageSource = LoadPicture(mine, 40);
+                DetailBlurBrush.ImageSource = LoadPicture(mine, 1920);
                 FillBackdropPicker(g);
-                // The clicked button was just replaced: put focus on its new copy, so it
-                // doesn't fall through to the game row hidden behind the details screen.
                 if (BackdropPicker.Children.OfType<Button>().FirstOrDefault(b => ReferenceEquals(b.Tag, mine)) is { } again)
                     again.Focus(FocusState.Programmatic);
-                ShowGameBackdrop(resetSlideshow: false); // ready behind the details screen
+                ShowGameBackdrop(resetSlideshow: false);
             };
             BackdropPicker.Children.Add(thumb);
         }
     }
 
-    /// "Developer  ·  2020  ·  71.4 GB", leaving out what isn't known.
+    /// "Steam  ·  Developer  ·  2020", leaving out what isn't known.
     private static string MetaLine(LibraryGame g)
     {
-        var parts = new List<string> { g.Developer.Length > 0 ? g.Developer : g.Source == "Manual" ? "Added by you" : g.Source };
-        var year = Regex.Match(g.ReleaseDate, @"\b(19|20)\d{2}\b");
-        if (year.Success) parts.Add(year.Value);
-        if (g.SizeBytes > 0) parts.Add($"{g.SizeBytes / 1e9:0.0} GB");
-        return string.Join("  \u2022  ", parts);
+        var parts = new List<string> { SourceName(g.Source) };
+        if (g.Developer.Length > 0) parts.Add(g.Developer);
+        if (Year(g) is { Length: > 0 } y) parts.Add(y);
+        return string.Join("  ·  ", parts);
     }
 
-    /// Size on disk, measured in the background (big games take a few seconds)
-    /// and remembered for a week.
+    private static string WhenText(DateTime when)
+    {
+        var ago = DateTime.Now - when;
+        if (ago < TimeSpan.FromMinutes(90)) return "Just now";
+        if (when.Date == DateTime.Now.Date) return $"{(int)ago.TotalHours} h ago";
+        int days = (DateTime.Now.Date - when.Date).Days;
+        return days == 1 ? "Yesterday" : days < 14 ? $"{days} days ago" : when.ToString("d MMM yyyy");
+    }
+
+    /// Size on disk, measured in the background and remembered for a week.
     private async void MeasureSizeIfNeeded(LibraryGame g)
     {
         try
@@ -780,7 +1039,7 @@ public sealed partial class LibraryPage : Page
             g.SizeBytes = size;
             g.SizeMeasured = DateTime.Now;
             GameLibrary.Save(_games);
-            if (ReferenceEquals(g, _selected) && DetailsView.Visibility == Visibility.Visible) DetailMeta.Text = MetaLine(g);
+            if (ReferenceEquals(g, _selected) && DetailsView.Visibility == Visibility.Visible) FactSize.Text = $"{g.SizeBytes / 1e9:0.0} GB";
         }
         catch (Exception ex) { App.LogCrash("LibraryPage.Size", ex); }
     }
@@ -827,8 +1086,8 @@ public sealed partial class LibraryPage : Page
         if (_selected is not { TrailerUrl.Length: > 0 } g) return;
         try
         {
-            // The panel creates and owns its own player. DXO only ever pauses it and
-            // clears what it plays: discarding a player the panel still uses crashes the app.
+            // The panel owns its player. DXO only pauses it and clears what it plays:
+            // discarding a player the panel still uses crashes the app.
             Trailer.AutoPlay = true;
             Trailer.Source = MediaSource.CreateFromUri(new Uri(g.TrailerUrl));
             var player = Trailer.MediaPlayer;
@@ -842,9 +1101,9 @@ public sealed partial class LibraryPage : Page
                     TrailerButton.Visibility = Visibility.Collapsed;
                 });
             }
+            TrailerHost.Visibility = Visibility.Visible;
             Trailer.Visibility = Visibility.Visible;
             TrailerButton.Visibility = Visibility.Collapsed;
-            DetailWide.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex)
         {
@@ -862,11 +1121,11 @@ public sealed partial class LibraryPage : Page
         }
         catch (Exception ex) { App.LogCrash("LibraryPage.StopTrailer", ex); }
         Trailer.Visibility = Visibility.Collapsed;
-        DetailWide.Visibility = Visibility.Visible;
+        TrailerHost.Visibility = Visibility.Collapsed;
         TrailerButton.Visibility = _selected is { TrailerUrl.Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // ---- play and the GAME DETAILS menu ----
+    // ---- play, favourite, remove ----
 
     private void Play_Click(object sender, RoutedEventArgs e)
     {
@@ -875,6 +1134,8 @@ public sealed partial class LibraryPage : Page
 
     private void Play(LibraryGame g)
     {
+        try { GameLinks.ApplyRemembered(g); } // what games see, as this game remembers it
+        catch (Exception ex) { App.LogCrash("LibraryPage.ApplyRemembered", ex); }
         string? exe = GameLibrary.ResolveExe(g);
         if (exe is null)
         {
@@ -885,8 +1146,8 @@ public sealed partial class LibraryPage : Page
                 Started(g);
                 return;
             }
-            SetStatus($"DXO doesn't know where {g.Name} is installed. Choose GAME DETAILS, then Edit, and pick its .exe file.");
             CloseDetails();
+            SetStatus($"DXO doesn't know where {g.Name} is installed. Open it, choose More, then Edit, and pick its .exe file.");
             return;
         }
         try
@@ -963,8 +1224,8 @@ public sealed partial class LibraryPage : Page
     private async Task ScanAsync()
     {
         ScanRing.IsActive = true;
-        EmptyText.Text = "Looking for installed games...";
-        if (!_games.Any(g => !g.Hidden)) EmptyState.Visibility = Visibility.Visible;
+        EmptyTitle.Text = "Looking for games...";
+        EmptyText.Text = "Reading the Steam, Epic and GOG install lists on this PC.";
         SetStatus("Looking for installed games...");
         var found = await Task.Run(() => GameScanner.Scan());
         ScanRing.IsActive = false;
@@ -977,7 +1238,7 @@ public sealed partial class LibraryPage : Page
     {
         try
         {
-            var g = new LibraryGame();
+            var g = new LibraryGame { Added = DateTime.Now };
             if (!await EditAsync(g, isNew: true)) return;
             _games.Add(g);
             _selected = g;
@@ -1008,17 +1269,17 @@ public sealed partial class LibraryPage : Page
         App.Engine?.SetKnownGames(_games.Where(g => g.Exe.Length > 0).Select(g => g.Exe));
     }
 
-    /// A game's pictures or details changed in the background: update its tile,
-    /// and if it is the highlighted one, its name line, backdrop and details.
-    /// The row itself is left alone, so it doesn't jump while downloads finish.
+    /// A game's pictures or details changed in the background: update its cover,
+    /// and if it is the highlighted one, the hero, art and page. The row itself
+    /// is left alone, so it doesn't jump while downloads finish.
     private void RefreshGame(LibraryGame g)
     {
-        foreach (object o in GameGrid.Items)
-            if (o is LibraryItem it && ReferenceEquals(it.Game, g)) it.Refresh();
+        foreach (var grid in new[] { GameGrid, AllGrid })
+            foreach (object o in grid.Items)
+                if (o is LibraryItem it && ReferenceEquals(it.Game, g)) it.Refresh();
         if (!ReferenceEquals(g, _selected)) return;
-        ShowInfo();
+        ShowHero();
         ShowGameBackdrop(resetSlideshow: false); // fades only if the picture actually changed
-        // Refill the details screen, unless a trailer is playing (refilling stops it).
         if (DetailsView.Visibility == Visibility.Visible && Trailer.Source is null) FillDetails();
     }
 

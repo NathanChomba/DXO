@@ -97,6 +97,17 @@
                 <GradientStop Color="{StaticResource DxoHeroTopColor}" Offset="0" />
                 <GradientStop Color="{StaticResource DxoHeroBottomColor}" Offset="1" />
             </RadialGradientBrush>
+            <!-- Play page: art fades into the window colour, so text reads in either theme. -->
+            <Color x:Key="DxoScrimSolidColor">#F2080808</Color>
+            <Color x:Key="DxoScrimHalfColor">#8C080808</Color>
+            <Color x:Key="DxoScrimClearColor">#00080808</Color>
+            <Color x:Key="DxoScrimDimColor">#E0080808</Color>
+            <SolidColorBrush x:Key="DxoScrimDim" Color="{StaticResource DxoScrimDimColor}" />
+            <SolidColorBrush x:Key="DxoPill" Color="#D9252525" />
+            <!-- Warning strips follow the theme: no yellow. -->
+            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#252525" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityIconBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityIconForeground" Color="#080808" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
             <Color x:Key="DxoObsidianColor">#F4F4F4</Color>
@@ -181,6 +192,17 @@
                 <GradientStop Color="{StaticResource DxoHeroTopColor}" Offset="0" />
                 <GradientStop Color="{StaticResource DxoHeroBottomColor}" Offset="1" />
             </RadialGradientBrush>
+            <!-- Play page: art fades into the window colour, so text reads in either theme. -->
+            <Color x:Key="DxoScrimSolidColor">#F2F4F4F4</Color>
+            <Color x:Key="DxoScrimHalfColor">#8CF4F4F4</Color>
+            <Color x:Key="DxoScrimClearColor">#00F4F4F4</Color>
+            <Color x:Key="DxoScrimDimColor">#E0F4F4F4</Color>
+            <SolidColorBrush x:Key="DxoScrimDim" Color="{StaticResource DxoScrimDimColor}" />
+            <SolidColorBrush x:Key="DxoPill" Color="#D9E6E6E6" />
+            <!-- Warning strips follow the theme: no yellow. -->
+            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#E6E6E6" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityIconBackground" Color="#111111" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityIconForeground" Color="#F4F4F4" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

@@ -55,6 +55,12 @@ public sealed class LibraryGame
     public DateTime? LastPlayed { get; set; }
     /// Removed from the library by the player: kept so a new scan doesn't bring it back.
     public bool Hidden { get; set; }
+    /// When DXO first put it in the library (null for games from before 0.5): "New" on its tile for a week.
+    public DateTime? Added { get; set; }
+    /// "Remember for this game": what games see on each controller (controller id -> xbox360 / dual_shock4 / none),
+    /// applied when the game is started from DXO.
+    public bool RememberOutput { get; set; }
+    public Dictionary<string, string> Outputs { get; set; } = new();
 }
 
 /// The library file (%LOCALAPPDATA%\DXO\library.json) and the cover pictures
@@ -134,7 +140,7 @@ public static class GameLibrary
                 if (known.Folder.Length == 0) known.Folder = f.Folder; // learn where it is installed
                 continue;
             }
-            games.Add(new LibraryGame { Name = f.Name, Exe = f.Exe, Folder = f.Folder, Source = f.Source });
+            games.Add(new LibraryGame { Name = f.Name, Exe = f.Exe, Folder = f.Folder, Source = f.Source, Added = DateTime.Now });
             added++;
         }
         return added;

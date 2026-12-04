@@ -122,9 +122,10 @@ public partial class DeviceViewModel : ObservableObject
             DeviceName = "No controller detected";
             KindText = TransportText = BatteryText = RateText = "";
             IsDualSense = false;
-            Status = string.IsNullOrEmpty(e.LastError)
-                ? "Connect a controller over USB or Bluetooth."
-                : e.LastError;
+            // No controller is not an error: the sidebar's + Pair circle says it. The
+            // strip at the top is only for real problems (HidHide missing, a crash...).
+            string err = e.LastError ?? "";
+            Status = err.Length == 0 || err.Contains("no supported controller", StringComparison.OrdinalIgnoreCase) ? "" : err;
             return;
         }
 
