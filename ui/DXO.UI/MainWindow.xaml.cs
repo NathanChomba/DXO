@@ -31,6 +31,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Root.LayoutUpdated += (_, _) => PlaceRail(); // pad circles follow the Settings icon
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 800));
@@ -211,13 +212,23 @@ public sealed partial class MainWindow : Window
             SetTrayTip(Device.Connected ? $"DXO: {Device.DeviceName} ({Device.ProfileName})" : "DXO: no controller");
     }
 
-    // ================= controller bar + card =================
+    // ================= sidebar pad circles + their panel =================
 
     private PadViewModel? _cardPad;
     private FrameworkElement? _cardPill;
     private Storyboard? _cardAnim;
     private bool _cardOpen, _cardLoading;
-    private const double CardW = 440, CardH = 512;
+
+    /// Line the pad circles up with the Settings icon: just above it, same column.
+    private void PlaceRail()
+    {
+        if (Nav.SettingsItem is not FrameworkElement s || s.ActualHeight <= 0 || Root.ActualHeight <= 0) return;
+        var at = s.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0));
+        double bottom = Math.Max(0, Math.Round(Root.ActualHeight - at.Y + 4));
+        var m = new Thickness(Math.Round(at.X), 0, 0, bottom);
+        if (PadRail.Margin != m) PadRail.Margin = m; // only on a real change: this runs from LayoutUpdated
+        if (PadRail.Width != s.ActualWidth) PadRail.Width = s.ActualWidth;
+    }
 
     /// The selected controller changed (or one came or went): pages show
     /// per-controller data, so reload the one on screen.
@@ -246,7 +257,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void Pill_Click(object sender, RoutedEventArgs e)
+    private void Circle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement pill || pill.DataContext is not PadViewModel pad) return;
         if (_cardOpen && _cardPad == pad) { CloseCard(); return; }
@@ -264,8 +275,13 @@ public sealed partial class MainWindow : Window
     {
         _cardLoading = true;
         CardName.Text = pad.Name;
-        CardPlayer.Text = pad.PlayerText;
-        CardBattery.Text = pad.BatteryText;
+        CardPlayer.Text = $"{pad.PlayerText} · {pad.KindText}";
+        CardBattery.Text = pad.BatteryPercentText;
+        CardBatteryNote.Text = pad.BatteryNote;
+        CardBattery.Foreground = CardBatteryNote.Foreground = CardBatteryIcon.Foreground = pad.BatteryBrush;
+        CardBatteryIcon.Glyph = pad.Charging ? "\uE83E" : pad.BatteryLow ? "\uE851" : "\uE83F";
+        CardHideNote.Text = SetupCheck.HidHideInstalled ? "HidHide ready" : "HidHide isn't installed";
+        CardHideNote.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[SetupCheck.HidHideInstalled ? "DxoSuccess" : "DxoWarning"];
         CardLinkIcon.Glyph = pad.TransportGlyph;
         CardLink.Text = pad.TransportText;
         CardRate.Text = pad.RateText;
@@ -346,43 +362,100 @@ public sealed partial class MainWindow : Window
 
     private readonly record struct Rect4(float L, float T, float R, float B);
 
-    /// Pill (32 px tall) and card share one corner radius: Windows can animate a
+    private Rect4 Full() => new(0, 0, (float)Island.ActualWidth, (float)Island.ActualHeight);
+
+    /// Circle and panel share one corner radius: Windows can animate a
     /// clip's edges but not its corner rounding.
     private const float CornerR = 16;
 
     private void OpenCard(PadViewModel pad, FrameworkElement pill)
     {
+        _cardPad?.SetOpen(false);
         _cardPad = pad;
         _cardPill = pill;
+        pad.SetOpen(true);
         FillCard(pad);
+        CardMore.IsExpanded = false;
 
-        // Put the card's top-left on the pill, nudged left if it would run off the window.
-        var at = pill.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0));
-        double left = Math.Max(8, Math.Min(at.X, Root.ActualWidth - CardW - 8));
-        Canvas.SetLeft(Island, left);
-        Canvas.SetTop(Island, at.Y);
-        float offX = (float)(at.X - left);
-        _pillRect = new Rect4(offX, 0, offX + (float)pill.ActualWidth, (float)pill.ActualHeight);
-
-        // Clip down to the pill BEFORE showing the layer, so the first frame is the pill.
+        // Clip down to the circle BEFORE showing the layer, so the first frame is the circle.
         var visual = ElementCompositionPreview.GetElementVisual(Island);
         _clip ??= visual.Compositor.CreateRectangleClip();
         visual.Clip = _clip;
-        SetClip(_pillRect, CornerR);
+        SetClip(new Rect4(0, 0, 1, 1), CornerR);
         IslandContent.Opacity = 0;
         IslandScrim.Opacity = 0;
 
         IslandLayer.Visibility = Visibility.Visible;
+        Island.UpdateLayout(); // now its height is known
+        PlaceCard();
+        SetClip(_pillRect, CornerR);
         _cardOpen = true;
         Animate(open: true);
         CardProfile.Focus(FocusState.Programmatic);
+    }
+
+    /// Panel to the right of its circle, bottom edges roughly level, kept on screen.
+    /// From a wider anchor (the Profiles strip) with no room on the right, it drops below instead.
+    private void PlaceCard()
+    {
+        if (_cardPill is null) return;
+        var at = _cardPill.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0));
+        double w = Island.ActualWidth, h = Island.ActualHeight;
+        double aw = _cardPill.ActualWidth, ah = _cardPill.ActualHeight;
+        double left, top;
+        if (at.X + aw + 14 + w <= Root.ActualWidth - 8)
+        {
+            left = at.X + aw + 14;
+            top = at.Y + ah + 8 - h;
+        }
+        else
+        {
+            left = Math.Max(8, Math.Min(at.X, Root.ActualWidth - w - 8));
+            top = at.Y + ah + 8;
+        }
+        top = Math.Max(40, Math.Min(top, Root.ActualHeight - h - 8));
+        Canvas.SetLeft(Island, left);
+        Canvas.SetTop(Island, top);
+        _pillRect = new Rect4((float)(at.X - left), (float)(at.Y - top), (float)(at.X - left + aw), (float)(at.Y - top + ah));
+    }
+
+    /// "More" opened or closed: keep the panel on screen and level with its circle.
+    private void Island_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_cardOpen) PlaceCard();
+    }
+
+    private void CardClose_Click(object sender, RoutedEventArgs e) => CloseCard();
+
+    /// Which one is this? A short rumble and two light flashes on that pad only.
+    private async void CardIdentify_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cardPad is null) return;
+        try
+        {
+            Device.SelectPad(_cardPad.Slot);
+            Device.SetLightbar(Microsoft.UI.Colors.White);
+            Device.SetRumble(160, 160);
+            await System.Threading.Tasks.Task.Delay(220);
+            Device.SetRumble(0, 0);
+            Device.SetLightbar(Microsoft.UI.Colors.Black);
+            await System.Threading.Tasks.Task.Delay(160);
+            Device.SetLightbar(Microsoft.UI.Colors.White);
+            await System.Threading.Tasks.Task.Delay(220);
+        }
+        finally { Device.UseProfileOutput(); } // back to the profile's own light and rumble
     }
 
     private void CloseCard()
     {
         if (!_cardOpen) return;
         _cardOpen = false;
+        _cardPad?.SetOpen(false);
+        // Clip back on (it comes off once the panel is open, so "More" can grow freely).
+        var visual = ElementCompositionPreview.GetElementVisual(Island);
+        if (_clip is not null) { visual.Clip = _clip; SetClip(Full(), CornerR); }
         Animate(open: false);
+        _cardPill?.Focus(FocusState.Programmatic);
     }
 
     private void SetClip(Rect4 r, float radius)
@@ -400,7 +473,7 @@ public sealed partial class MainWindow : Window
     {
         if (_clip is null) return;
         var comp = _clip.Compositor;
-        var full = new Rect4(0, 0, (float)CardW, (float)CardH);
+        var full = Full();
         var (from, to) = open ? (_pillRect, full) : (full, _pillRect);
         var ease = open
             ? comp.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f))   // fast start, soft landing
@@ -412,6 +485,7 @@ public sealed partial class MainWindow : Window
             SetClip(to, CornerR);
             IslandScrim.Opacity = IslandContent.Opacity = open ? 1 : 0;
             if (!open) IslandLayer.Visibility = Visibility.Collapsed;
+            else ElementCompositionPreview.GetElementVisual(Island).Clip = null;
             return;
         }
         var dur = TimeSpan.FromMilliseconds(Math.Max(1, (open ? 460 : 240) * kWin));
@@ -436,7 +510,11 @@ public sealed partial class MainWindow : Window
         batch.End();
         batch.Completed += (_, _) =>
         {
-            if (!_cardOpen) DispatcherQueue.TryEnqueue(() => { if (!_cardOpen) IslandLayer.Visibility = Visibility.Collapsed; });
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_cardOpen) IslandLayer.Visibility = Visibility.Collapsed;
+                else ElementCompositionPreview.GetElementVisual(Island).Clip = null; // open: let "More" grow
+            });
         };
 
         // Scrim and contents: plain XAML opacity fades.
@@ -459,15 +537,6 @@ public sealed partial class MainWindow : Window
         Fade(IslandContent, open ? 1 : 0, open ? 220 : 80, open ? 200 : 0);
         _cardAnim = sb;
         sb.Begin();
-    }
-
-    private void PadScroll_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
-    {
-        // A normal mouse wheel scrolls the controller bar sideways.
-        int delta = e.GetCurrentPoint(PadScroll).Properties.MouseWheelDelta;
-        if (PadScroll.ScrollableWidth <= 0) return;
-        PadScroll.ChangeView(PadScroll.HorizontalOffset - delta, null, null);
-        e.Handled = true;
     }
 
     private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseCard();

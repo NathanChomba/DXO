@@ -141,7 +141,8 @@ public partial class DeviceViewModel : ObservableObject
         BatteryText = s.BatteryPercent == 255
             ? "Battery ?"
             : $"{s.BatteryPercent}%" + (s.BatteryStatus switch { 2 => " charging", 3 => " full", _ => "" });
-        RateText = $"{s.ReportsPerSec} Hz";
+        // Report rate: one reading for the whole app, the selected pad's (see RefreshPads).
+        RateText = System.Linq.Enumerable.FirstOrDefault(Pads, x => x.IsSelected)?.RateText ?? $"{s.ReportsPerSec} Hz";
 
         const double c = 54, r = 54; // 12 px dot in a 120 px circle
         LeftDotX = c + s.LX * r;

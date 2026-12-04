@@ -4,7 +4,7 @@ using DXO.UI.Native;
 
 namespace DXO.UI.ViewModels;
 
-/// One controller pill in the controller bar. Updated in place (by slot) so
+/// One connected controller: its sidebar circle, its Home card and its panel all read this. Updated in place (by slot) so
 /// the pills don't flicker while numbers change.
 public partial class PadViewModel : ObservableObject
 {
@@ -32,6 +32,35 @@ public partial class PadViewModel : ObservableObject
     [ObservableProperty] private string _playerText = "";
     /// The controller's lightbar colour, shown as the pill's dot.
     [ObservableProperty] private Microsoft.UI.Xaml.Media.SolidColorBrush _lightBrush = new(Microsoft.UI.Colors.Gray);
+    /// Engine pad kind (1 DS4, 2 DualSense, ...), picks the drawing.
+    [ObservableProperty] private byte _kind;
+
+    // ---- sidebar circle: number in the middle, battery as the ring ----
+    [ObservableProperty] private string _number = "";
+    [ObservableProperty] private Microsoft.UI.Xaml.Media.DoubleCollection _ringDash = new();
+    [ObservableProperty] private Microsoft.UI.Xaml.Media.Brush _ringBrush = White;
+    [ObservableProperty] private Visibility _ringVisibility = Visibility.Collapsed;
+    [ObservableProperty] private Visibility _chargingVisibility = Visibility.Collapsed;
+    /// Amber dot: a real fault (no reports, or the virtual pad isn't running).
+    [ObservableProperty] private Visibility _faultVisibility = Visibility.Collapsed;
+    [ObservableProperty] private string _faultText = "";
+    /// Filled while its panel is open.
+    [ObservableProperty] private Microsoft.UI.Xaml.Media.Brush _circleFill = Res("DxoSurface");
+    [ObservableProperty] private string _circleTip = "";
+    /// Battery line under the number: "Charging", "Low", "" ...
+    [ObservableProperty] private string _batteryNote = "";
+    /// "82%", or "--" when the pad doesn't report a battery.
+    [ObservableProperty] private string _batteryPercentText = "";
+    [ObservableProperty] private Microsoft.UI.Xaml.Media.Brush _batteryBrush = White;
+    [ObservableProperty] private Visibility _connectedVisibility = Visibility.Visible;
+
+    private static Microsoft.UI.Xaml.Media.Brush Res(string key) => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[key];
+    private static readonly Microsoft.UI.Xaml.Media.Brush White = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
+    private int _ringPct = -2;
+    private bool _ringLow;
+
+    public void SetOpen(bool open) => CircleFill = Res(open ? "DxoSurfaceRaised" : "DxoSurface");
+
     /// Light colour needs re-reading (new controller in this slot, profile or setting changed).
     public bool LightStale { get; set; } = true;
 
@@ -69,5 +98,27 @@ public partial class PadViewModel : ObservableObject
         Target = p.Target;
         GamesSee = !p.VirtualActive ? "Your real controller" : p.Target == 2 ? "DualShock 4" : "Xbox 360";
         PlayerText = $"Player {p.Slot + 1}";
+        Kind = p.Kind;
+        Number = (p.Slot + 1).ToString();
+
+        // Ring: 40 px circle, 3 px stroke. Dash units are stroke widths: pi * 37 / 3.
+        const double ringLen = System.Math.PI * 37 / 3;
+        int pct = known ? p.BatteryPercent : -1;
+        if (pct != _ringPct || BatteryLow != _ringLow)
+        {
+            _ringPct = pct;
+            _ringLow = BatteryLow;
+            RingVisibility = known ? Visibility.Visible : Visibility.Collapsed;
+            if (known) RingDash = new Microsoft.UI.Xaml.Media.DoubleCollection { System.Math.Max(0.01, ringLen * pct / 100.0), ringLen + 1 };
+            RingBrush = BatteryLow ? Res("DxoWarning") : White;
+            BatteryBrush = BatteryLow ? Res("DxoWarning") : White;
+        }
+        ChargingVisibility = Charging ? Visibility.Visible : Visibility.Collapsed;
+        BatteryPercentText = known ? $"{p.BatteryPercent}%" : "--";
+        BatteryNote = !known ? "No battery" : Charging ? "Charging" : BatteryLow ? "Low" : "";
+        FaultText = p.ReportsPerSec == 0 ? "No input from the controller"
+                  : p.Target != 0 && !p.VirtualActive ? "Virtual controller isn't running" : "";
+        FaultVisibility = FaultText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        CircleTip = $"{PlayerText} · {Name} · {TransportText} {RateText}" + (known ? $" · {BatteryText}" : "") + (FaultText.Length > 0 ? $" · {FaultText}" : "");
     }
 }
