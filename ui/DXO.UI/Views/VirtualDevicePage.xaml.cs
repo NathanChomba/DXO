@@ -24,7 +24,10 @@ public sealed partial class VirtualDevicePage : Page
     /// Platform logos live in Logos\ next to the app, so they can be swapped without a rebuild.
     internal static Microsoft.UI.Xaml.Media.Imaging.SvgImageSource? Logo(string name)
     {
-        string path = System.IO.Path.Combine(AppContext.BaseDirectory, "Logos", name + ".svg");
+        // White logos on Dark; on Light the "-dark" copies (same shapes, near-black fill).
+        string variant = Application.Current.RequestedTheme == ApplicationTheme.Light ? name + "-dark" : name;
+        string path = System.IO.Path.Combine(AppContext.BaseDirectory, "Logos", variant + ".svg");
+        if (!System.IO.File.Exists(path)) path = System.IO.Path.Combine(AppContext.BaseDirectory, "Logos", name + ".svg");
         return System.IO.File.Exists(path) ? new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri(path)) : null;
     }
 

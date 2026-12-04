@@ -17,9 +17,13 @@ public sealed class TriggerArc : UserControl
     private const double OuterR = 112, InnerR = 96;   // tick length = 16
     private const double FromDeg = 62, ToDeg = 298;   // bottom -> around the outside -> top
 
-    private static readonly Brush Off = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0xE4, 0xE1, 0xE9));
-    private static readonly Brush On = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
-    private static readonly Brush Major = new SolidColorBrush(ColorHelper.FromArgb(0x80, 0xE4, 0xE1, 0xE9));
+    // Ink follows the theme (Settings > Theme): light ticks on Dark, near-black on Light.
+    // Unlit ticks are a faint track so the gauge's shape always reads; lit ones are full ink.
+    private static readonly bool LightTheme = Application.Current.RequestedTheme == ApplicationTheme.Light;
+    private static readonly byte Ink = LightTheme ? (byte)0x14 : (byte)0xF2;
+    private static readonly Brush Off = new SolidColorBrush(ColorHelper.FromArgb(LightTheme ? (byte)0x33 : (byte)0x40, Ink, Ink, Ink));
+    private static readonly Brush On = new SolidColorBrush(ColorHelper.FromArgb(0xFF, Ink, Ink, Ink));
+    private static readonly Brush Major = new SolidColorBrush(ColorHelper.FromArgb(LightTheme ? (byte)0x80 : (byte)0x80, Ink, Ink, Ink));
 
     private readonly List<Line> _ticks = new();
     private readonly TextBlock _label = new() { FontSize = 13, Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center };
