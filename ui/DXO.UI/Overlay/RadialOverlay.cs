@@ -65,7 +65,7 @@ public sealed class RadialOverlay : OverlayWindow
         _view = new Viewbox { Stretch = Stretch.Uniform, Child = _page, RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5), RenderTransform = _zoom };
         _root.Children.Add(_view);
         Content = _root;
-        ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, 0);
+        ApplyTheme(App.Settings.OverlayTheme, App.Settings.KeyboardBadges, 0);
     }
 
     /// Colours and badges, the same as the keyboard's (Settings, and the kind

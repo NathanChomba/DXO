@@ -300,7 +300,7 @@ public sealed partial class ChordsPage : Page
             .Select(m => (m.Label, m.Action.Type))
             .ToList();
         if (items.Count == 0) items = DXO.UI.Overlay.RadialArt.Defaults.ToList();
-        var palette = DXO.UI.Overlay.OverlayTheme.For(App.Settings.KeyboardTheme);
+        var palette = DXO.UI.Overlay.OverlayTheme.For(App.Settings.OverlayTheme);
         var badges = DXO.UI.Overlay.OverlayTheme.StyleFor(0, App.Settings.KeyboardBadges == "Xbox" ? "Xbox" : "PlayStation");
         var art = new DXO.UI.Overlay.RadialArt(palette, items, badges);
         art.Select(0, false);

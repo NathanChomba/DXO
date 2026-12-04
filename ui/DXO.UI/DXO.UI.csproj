@@ -47,7 +47,7 @@
       <Link>Logos\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Include="Assets\dxo.ico;Assets\dxo-logo.png">
+    <None Include="Assets\dxo.ico;Assets\dxo-logo.png;Assets\dxo-logo-dark.png">
       <Link>%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

@@ -56,6 +56,9 @@ public sealed class AppSettings
     public bool UseWindowsKeyboard { get; set; }
     /// Keyboard colours: "Dark" (DXO's Obsidian and Graphite) or "Light".
     public string KeyboardTheme { get; set; } = "Dark";
+    /// The on-screen keyboard and quick menu: "App" follows Settings > Theme (default),
+    /// "Dark" or "Light" pins them. Replaces KeyboardTheme, which is kept only so old settings files load.
+    public string OverlayTheme { get; set; } = "App";
     /// Button badges on the keys: "Auto" (follow the controller), "PlayStation", "Xbox".
     public string KeyboardBadges { get; set; } = "Auto";
     /// Open DXO's keyboard by itself when a text field in any app gets focus

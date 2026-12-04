@@ -58,7 +58,7 @@ public sealed class OnScreenKeyboard
             if (open && !_keyboardShown)
             {
                 _keyboard ??= new KeyboardOverlay(); // built the first time it is needed
-                _keyboard.ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, KindOf(engine, o.Owner));
+                _keyboard.ApplyTheme(App.Settings.OverlayTheme, App.Settings.KeyboardBadges, KindOf(engine, o.Owner));
                 _scale = App.Settings.KeyboardScale;
                 _keyboard.Place(_scale);
                 _keyboard.Update(o, engine);
@@ -88,7 +88,7 @@ public sealed class OnScreenKeyboard
             if (menu && !_menuShown)
             {
                 _menu ??= new RadialOverlay();
-                _menu.ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, KindOf(engine, r.Owner));
+                _menu.ApplyTheme(App.Settings.OverlayTheme, App.Settings.KeyboardBadges, KindOf(engine, r.Owner));
                 _menu.Update(r, engine);
                 _menuPlace = MenuPlacement();
                 _menu.Place(_menuPlace.Scale, _menuPlace.X, _menuPlace.Y);

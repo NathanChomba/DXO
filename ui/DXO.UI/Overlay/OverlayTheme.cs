@@ -75,9 +75,11 @@ public static class OverlayTheme
         IsLight = true,
     };
 
-    /// "Light" or anything else (= dark, DXO's default).
+    /// "Light", "Dark", or "App" (anything else): follow DXO's own theme (Settings > Theme).
     public static OverlayPalette For(string theme) =>
-        string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase) ? Light() : Dark();
+        string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase) ? Light()
+        : string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase) ? Dark()
+        : Application.Current.RequestedTheme == ApplicationTheme.Light ? Light() : Dark();
 
     /// The badge style for a controller kind from the engine (1 DS4, 2 DualSense,
     /// 3 Edge, 4 generic, 5 Switch Pro), unless Settings picked one.

@@ -39,7 +39,7 @@ public sealed partial class SettingsPage : Page
         // Windows 10 has no gamepad keyboard layout: don't offer it there.
         if (Environment.OSVersion.Version.Build >= 22000) WinKeyboardCard.Visibility = Visibility.Visible;
         KeyboardSizeSlider.Value = Math.Clamp(Math.Round(App.Settings.KeyboardScale * 100), 60, 150);
-        KeyboardThemeBox.SelectedIndex = App.Settings.KeyboardTheme == "Light" ? 1 : 0;
+        KeyboardThemeBox.SelectedIndex = App.Settings.OverlayTheme switch { "Dark" => 1, "Light" => 2, _ => 0 };
         KeyboardBadgesBox.SelectedIndex = App.Settings.KeyboardBadges switch { "PlayStation" => 1, "Xbox" => 2, _ => 0 };
         KeyboardAutoToggle.IsOn = App.Settings.KeyboardAutoOpen;
         ShowQuickMenuSettings();
@@ -227,7 +227,7 @@ public sealed partial class SettingsPage : Page
     private void KeyboardLook_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading) return;
-        App.Settings.KeyboardTheme = (KeyboardThemeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Dark";
+        App.Settings.OverlayTheme = (KeyboardThemeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "App";
         App.Settings.KeyboardBadges = (KeyboardBadgesBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Auto";
         App.Settings.Save();
     }

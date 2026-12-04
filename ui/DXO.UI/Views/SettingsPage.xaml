@@ -71,6 +71,7 @@
             <controls:SettingsCard Header="Keyboard colours" Description="Dark uses DXO's own colours. Light matches Windows' light look.">
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></controls:SettingsCard.HeaderIcon>
                 <ComboBox x:Name="KeyboardThemeBox" Width="160" SelectionChanged="KeyboardLook_Changed">
+                        <ComboBoxItem Content="Match DXO" Tag="App" />
                     <ComboBoxItem Content="Dark" Tag="Dark" />
                     <ComboBoxItem Content="Light" Tag="Light" />
                 </ComboBox>

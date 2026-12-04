@@ -84,7 +84,7 @@ public sealed class KeyboardOverlay : OverlayWindow
 
         _root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = _design });
         Content = _root;
-        ApplyTheme(App.Settings.KeyboardTheme, App.Settings.KeyboardBadges, 0);
+        ApplyTheme(App.Settings.OverlayTheme, App.Settings.KeyboardBadges, 0);
     }
 
     /// Colours and badges from Settings, and the controller typing (its kind
