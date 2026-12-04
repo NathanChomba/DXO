@@ -5,6 +5,29 @@ while DXO is below 1.0, any release may change settings or profiles.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+The UI overhaul (milestone 11): a new look, a new layout, and the controller at
+the centre of it. It also carries the 0.3.1 fixes, which never shipped on
+their own.
+
+### Highlights
+- **New look.** A monochrome design with a narrow icon-only sidebar and six
+  sections, the logo and version back in the title bar, and a light theme
+  next to the dark one.
+- **Home is your controller workspace.** Connected controllers sit in the
+  sidebar as pad circles with their player slot and state, and the selected
+  controller is drawn in full on Home.
+- **Profiles page.** A list of your profiles with switching from one place, and
+  a profile editor split into tabs.
+- **Buttons tab.** Labels around the controller drawing and a "Map to" list.
+- **Sticks and triggers tab.** Square deadzones and a trigger "full press" point.
+- **Shortcuts page.** Chords and the quick menu on one page, with a switch
+  between them, shown as a labelled controller map.
+- **Emulation modes** as rows with their platform logo and a description.
+- **Redesigned on-screen keyboard and quick menu.** The quick menu is a
+  see-through wheel that keeps the game visible, with size and position settings.
+
 ### Added
 - Games page settings (Settings > Games page), from reviewer feedback:
   - **Tile size:** make the game covers bigger or smaller.
@@ -13,23 +36,29 @@ while DXO is below 1.0, any release may change settings or profiles.
     (MP4, WebM, MOV) as its background, under Game details > Edit.
   - **Several backgrounds:** DXO keeps up to three backgrounds per game. Choose
     your favourite on the game's details screen, or let them play as a slideshow.
+- Player slots, a "turn off" action for a controller, and a way to stop
+  emulation for one controller.
 
-## [0.3.1] - unreleased
-
-A fix-up release for 0.3: steadier input timing and a safety net for crashes.
+### Changed
+- Back steps up one level instead of jumping to the start.
+- Turbo is gone from button mapping.
 
 ### Fixed
-- **Input path no longer allocates.** The controller loop used to copy the
-  whole profile and build temporary lists for every input report (up to
-  1,000 a second). It now shares the profile, resolves button names without
-  allocating, and reuses its buffers, so input timing no longer depends on
-  the memory allocator.
-- **Lightbar, rumble and triggers no longer hold up input.** Output reports
-  are written on their own thread through a second handle to the controller.
-  A slow Bluetooth write used to delay the next input report; now only the
-  newest output report is kept and written when the controller is ready.
-- **A crash no longer leaves your controller hidden from games.** DXO now
-  keeps a list of the controllers it hides (`%LOCALAPPDATA%\DXO\hidden.txt`).
+- **One controller on USB and Bluetooth at once** is treated as one controller,
+  and it keeps its player slot when it switches between the two. Native mode
+  works with both connected.
+- Browse and Live previews: the controller no longer fights a live preview.
+- Light theme: the title logo, overlays, trigger gauges and emulation logos
+  are all visible.
+- **Input path no longer allocates** (from 0.3.1). The controller loop used to
+  copy the whole profile and build temporary lists for every input report (up
+  to 1,000 a second). It now shares the profile and reuses its buffers, so
+  input timing no longer depends on the memory allocator.
+- **Lightbar, rumble and triggers no longer hold up input** (from 0.3.1).
+  Output reports are written on their own thread, so a slow Bluetooth write no
+  longer delays the next input report.
+- **A crash no longer leaves your controller hidden from games** (from 0.3.1).
+  DXO keeps a list of the controllers it hides (`%LOCALAPPDATA%\DXO\hidden.txt`).
   If DXO crashes or is killed, the next start unhides them first, and
   uninstalling DXO unhides them too.
 
@@ -195,6 +224,6 @@ First review build.
 - System chords (PS + button).
 - Tray, start with Windows, installer, diagnostics.
 
-[0.3.1]: https://github.com/NathanChomba/DXO/releases/tag/v0.3.1
+[0.4.0]: https://github.com/NathanChomba/DXO/releases/tag/v0.4.0
 [0.3.0]: https://github.com/NathanChomba/DXO/releases/tag/v0.3.0
 [0.2.0]: https://github.com/NathanChomba/DXO/releases/tag/v0.2.0

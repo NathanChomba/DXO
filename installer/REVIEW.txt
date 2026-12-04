@@ -1,12 +1,12 @@
-DXO — review build
+DXO - read me first
 ===================
 
-Thanks for taking a look! DXO is a controller mapper for Windows (a
-DS4Windows / DSX-style tool): it reads a PlayStation, Switch Pro or generic
-gamepad and presents a virtual Xbox or DualShock 4 controller to games, with
-profiles, remaps, gyro, chords and more.
+DXO is a controller mapper for Windows (a DS4Windows / DSX-style tool): it
+reads a PlayStation, Switch Pro or generic gamepad and presents a virtual
+Xbox or DualShock 4 controller to games, with profiles, remaps, gyro, chords
+and more.
 
-This is an early, UNSIGNED review build. A few one-time setup steps:
+This build is UNSIGNED. A few one-time setup steps:
 
 1) Windows 11, 64-bit.
 
@@ -14,13 +14,16 @@ This is an early, UNSIGNED review build. A few one-time setup steps:
    - ViGEmBus  -> https://github.com/nefarius/ViGEmBus/releases/latest
    - HidHide   -> https://github.com/nefarius/HidHide/releases/latest
    Restart the PC after installing HidHide.
-   (DXO's first-run screen also links to these and checks they're present.)
+   DXO checks for both. The first time it runs, its setup screen says which
+   one is missing and links to the download; after that, Home and the status
+   bar show "ViGEmBus missing" / "HidHide missing" until it's installed. You
+   can open the setup screen again from Settings.
 
 3) Run DXO.UI.exe.
-   - Windows will ask for administrator rights — DXO needs them to hide your
+   - Windows will ask for administrator rights: DXO needs them to hide your
      real controller from games. Click Yes.
-   - Because this build isn't code-signed yet, the prompt says
-     "unknown publisher". That's expected for a review build; it's safe to allow.
+   - Because this build isn't code-signed, the prompt says "unknown
+     publisher". That's expected; it's safe to allow.
    - Got the "-with-dotnet" download? Nothing else to install.
      Got the smaller one? Install the ".NET Desktop Runtime 10.0 (x64)" once
      from https://dotnet.microsoft.com/download/dotnet/10.0 (Windows will
@@ -29,7 +32,27 @@ This is an early, UNSIGNED review build. A few one-time setup steps:
 4) Connect a controller over USB, or pair it over Bluetooth
    (hold PS + Share until the light flashes, then pair in Windows settings).
 
-That's it — DXO should pick it up and you can start making profiles.
+That's it: DXO should pick it up and you can start making profiles.
+
+Portable zip
+------------
+The portable zip needs no install: unzip it anywhere (not inside a folder
+that syncs, like OneDrive, works best) and run DXO.UI.exe. To remove it,
+exit DXO from the tray and delete the folder.
+
+Your settings are NOT kept next to the exe. The portable build and the
+installed one share the same data folder:
+  %LOCALAPPDATA%\DXO
+    settings.json      app settings
+    profiles\          your profiles
+    controllers.toml   remembered controllers and player slots
+    library.json, art\ the Games page
+    hidden.txt         controllers DXO is hiding right now
+Press Win+R and paste %LOCALAPPDATA%\DXO to open it. Copy that folder to
+back up or move your setup; delete it for a clean start.
+
+If you turn on "Start with Windows" in the portable build, turn it off again
+before you move or delete the folder.
 
 Handy shortcuts (hold PS, then press):
   PS + D-pad Up/Down = volume,  PS + D-pad Left = mute
@@ -37,24 +60,23 @@ Handy shortcuts (hold PS, then press):
   PS + Share = power off a Bluetooth controller
   PS + Options = on-screen keyboard (types into any app)
   PS + R3 = quick menu (media, volume, screenshot...)
-You can change all of these on the Chords page.
+You can change all of these on the Shortcuts page.
 
-New in 0.3
+New in 0.4
 ----------
-- On-screen keyboard and quick menu that work over other apps.
-- Chords page: choose what each PS + button does.
-- Touchpad: two fingers to scroll, pinch to zoom.
-- Games page: your games as a console-style library. Click a game for its
-  details, trailer and Play button. DXO finds Steam, Epic and GOG games and
-  you can add others; it looks up their pictures and descriptions online.
-  Optional: free SteamGridDB and RAWG keys (Settings) give better pictures
-  and more games. You can switch online lookups off in Settings.
+- A new look: monochrome, a narrow sidebar, and a light theme.
+- Home is the controller workspace: your controllers sit in the sidebar
+  with their player slot, and the selected one is drawn on Home.
+- Profiles page with tabs for buttons and for sticks and triggers
+  (square deadzones, trigger full-press point).
+- Shortcuts page: chords and the quick menu together.
+- A controller on USB and Bluetooth at the same time counts as one.
+- See CHANGELOG / the release notes for everything.
 
 Giving feedback
 ---------------
 If something breaks, these logs help a lot (send them over):
   %LOCALAPPDATA%\DXO\crash.log     (UI errors)
   %LOCALAPPDATA%\DXO\engine.log    (engine errors, if present)
-Press Win+R and paste %LOCALAPPDATA%\DXO to open that folder.
 
-Thanks again!
+Thanks!

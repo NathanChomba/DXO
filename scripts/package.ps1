@@ -10,6 +10,10 @@
 #   .\scripts\package.ps1 -Flavour WithDotNet   -> only the bundled one
 #   .\scripts\package.ps1 -DownloadUrl <url>    -> also writes dist\latest.json for the update check
 #
+# Every run also writes dist\SHA256SUMS.txt (checksums of the installers and zips)
+# and dist\release-notes-<ver>.md (this version's CHANGELOG section) for the
+# GitHub release page.
+#
 # The bundled flavour needs a one-time download of the .NET runtime pack
 # (about 150 MB) the first time it is built; after that it builds offline too.
 # The installers need Inno Setup 6 or 7 (https://jrsoftware.org/isdl.php); without
@@ -28,8 +32,13 @@ try {
     $version = (Select-Xml -Path ui\DXO.UI\DXO.UI.csproj -XPath "//Version").Node.InnerText
     Write-Host "DXO $version ($Flavour)"
 
-    # DXO can't be rebuilt while it's running (it locks its own exe). Stop it first.
-    $running = Get-Process DXO.UI -ErrorAction SilentlyContinue
+    # DXO can't be rebuilt while it's running from this tree (it locks its own exe).
+    # A copy running from somewhere else (an installed DXO, another checkout)
+    # doesn't get in the way, so only stop DXO when one of this tree's exes is locked.
+    $locked = Get-ChildItem ui\DXO.UI\bin, dist -Recurse -Filter DXO.UI.exe -ErrorAction SilentlyContinue | Where-Object {
+        try { [IO.File]::Open($_.FullName, 'Open', 'ReadWrite', 'None').Dispose(); $false } catch { $true }
+    }
+    $running = if ($locked) { Get-Process DXO.UI -ErrorAction SilentlyContinue }
     if ($running) {
         Write-Host "Closing running DXO.UI..."
         $running | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -110,6 +119,24 @@ try {
         @{ version = $version; url = $DownloadUrl; notes = $Notes } | ConvertTo-Json | Set-Content -Encoding UTF8 dist\latest.json
         Write-Host "wrote dist\latest.json"
     }
+
+    # Release notes for the GitHub release page: this version's CHANGELOG section.
+    $lines = Get-Content CHANGELOG.md -Encoding UTF8
+    $start = ($lines | Select-String -Pattern "^## \[$([regex]::Escape($version))\]" | Select-Object -First 1).LineNumber
+    if ($start) {
+        $end = ($lines[$start..($lines.Count - 1)] | Select-String -Pattern '^## \[' | Select-Object -First 1).LineNumber
+        $body = if ($end) { $lines[$start..($start + $end - 2)] } else { $lines[$start..($lines.Count - 1)] }
+        $notes = "release-notes-$version.md"
+        [IO.File]::WriteAllLines((Join-Path $root "dist\$notes"), [string[]](@("# DXO $version") + $body), (New-Object Text.UTF8Encoding $false))
+        Write-Host "wrote dist\$notes"
+    } else { Write-Warning "CHANGELOG.md has no section for ${version}: no release notes written." }
+
+    # Checksums for the downloads, in the format `sha256sum -c` reads.
+    $sums = Get-ChildItem dist -File | Where-Object { $_.Extension -in ".exe", ".zip" } | Sort-Object Name | ForEach-Object {
+        "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+    }
+    [IO.File]::WriteAllLines((Join-Path $root "dist\SHA256SUMS.txt"), [string[]]$sums, (New-Object Text.UTF8Encoding $false))
+    Write-Host "wrote dist\SHA256SUMS.txt"
 
     Write-Host ""
     Write-Host "Done. In dist\:"
