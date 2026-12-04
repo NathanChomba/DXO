@@ -39,6 +39,14 @@ public partial class App : Application
         // Hook these BEFORE InitializeComponent so errors in App.xaml are caught too.
         AppDomain.CurrentDomain.UnhandledException += (_, e) => LogCrash("AppDomain", e.ExceptionObject as Exception);
         UnhandledException += (_, e) => { LogCrash("XAML", e.Exception); };
+        // Theme (Settings > Theme) is fixed for the app's lifetime, so it's set here, at start.
+        RequestedTheme = Settings.Theme switch
+        {
+            "light" => ApplicationTheme.Light,
+            "system" => new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Background).R > 128
+                ? ApplicationTheme.Light : ApplicationTheme.Dark,
+            _ => ApplicationTheme.Dark,
+        };
         try
         {
             InitializeComponent();
@@ -82,6 +90,12 @@ public partial class App : Application
         {
             // Already running (maybe hidden in the tray)? Show that one instead.
             _instance = new System.Threading.Mutex(true, @"Local\DXO.UI.SingleInstance", out bool first);
+            // Restarted from Settings (theme change): wait for the old copy to finish closing.
+            if (!first && Array.Exists(Environment.GetCommandLineArgs(), a => a.Equals("--restarted", StringComparison.OrdinalIgnoreCase)))
+            {
+                try { first = _instance.WaitOne(TimeSpan.FromSeconds(15)); }
+                catch (System.Threading.AbandonedMutexException) { first = true; }
+            }
             if (!first)
             {
                 TrayIcon.SignalOtherInstance();

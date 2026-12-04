@@ -1,5 +1,6 @@
 using System;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using DXO.UI.Native;
 
@@ -25,15 +26,21 @@ public sealed class ControllerNavigator
     private DateTime _nextRepeat;
     private bool _active;        // DXO window is foreground
     private bool _afterKeyboard; // the on-screen keyboard just closed: wait for the buttons to be let go
+    private DateTime? _circleDown; // Live: when Circle went down (hold to leave)
+    private bool _afterLive;       // Live just ended: wait for Circle to be let go before it means "back"
+    private bool _stickDir;        // the held direction came from the left stick, not the D-pad
 
     /// The player has driven the window with the controller (so pages put
     /// focus somewhere sensible when they open, instead of leaving it nowhere).
     public bool UsingPad { get; private set; }
 
-    // Key-repeat feel, and a stick deadzone with hysteresis so it doesn't chatter.
+    // Key-repeat feel. The left stick needs a big push and repeats slowly, so a
+    // resting thumb or a small nudge never moves focus (see LiveInput for the model).
     private static readonly TimeSpan FirstDelay = TimeSpan.FromMilliseconds(350);
     private static readonly TimeSpan RepeatEvery = TimeSpan.FromMilliseconds(120);
-    private const float StickOn = 0.6f, StickOff = 0.4f, ScrollGate = 0.3f;
+    private static readonly TimeSpan StickFirstDelay = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan StickRepeatEvery = TimeSpan.FromMilliseconds(260);
+    private const float StickOn = 0.8f, StickOff = 0.5f, ScrollGate = 0.3f;
 
     public ControllerNavigator(MainWindow win, DispatcherQueue dq)
     {
@@ -72,6 +79,43 @@ public sealed class ControllerNavigator
         _win.NavSetCue(!_win.NavHasFocus);
 
         uint b = n.Buttons;
+
+        // ---- Live: every input belongs to the preview; only a held Circle leaves ----
+        if (LiveInput.IsLive)
+        {
+            _dir = 0;
+            UsingPad = true;
+            bool circle = (b & (uint)DxoButtons.East) != 0;
+            var t = DateTime.UtcNow;
+            if (circle) _circleDown ??= t; else _circleDown = null;
+            double held = _circleDown is { } d ? (t - d).TotalMilliseconds : 0;
+            // The ring shows up after a short moment, so a quick tap doesn't flash it.
+            LiveInput.SetHold(held < 150 ? 0 : held / LiveInput.HoldTime.TotalMilliseconds);
+            if (held >= LiveInput.HoldTime.TotalMilliseconds)
+            {
+                _circleDown = null;
+                _afterLive = true;
+                LiveInput.Stop();
+            }
+            else if (LiveInput.Page is { } lp)
+            {
+                for (int i = 0; i < 32; i++)
+                {
+                    uint bit = 1u << i;
+                    if ((b & bit) != 0 && (_prev & bit) == 0) lp.OnLiveButton((DxoButtons)bit);
+                }
+            }
+            _prev = b;
+            return;
+        }
+        if (_afterLive)
+        {
+            // Circle that just ended Live is still down: it must not also be "back".
+            if ((b & (uint)DxoButtons.East) != 0) { _prev = b; return; }
+            _afterLive = false;
+        }
+        bool livePage = LiveInput.Page is not null;
+
         // PS is the chord modifier: while it's held, these buttons drive the
         // chord layer (volume, screenshot...), not UI navigation. Bow out so we
         // don't also move focus. (_prev = b so no edge fires when PS releases.)
@@ -85,19 +129,29 @@ public sealed class ControllerNavigator
         else if (Down(DxoButtons.Down)) dir = 2;
         else if (Down(DxoButtons.Left)) dir = 3;
         else if (Down(DxoButtons.Right)) dir = 4;
-        else
+        else if (!livePage)
         {
+            // Left stick: big push only, and never on a live page (it feeds the preview there).
             float gate = _dir == 0 ? StickOn : StickOff;
             if (MathF.Max(MathF.Abs(n.Lx), MathF.Abs(n.Ly)) >= gate)
                 dir = MathF.Abs(n.Lx) > MathF.Abs(n.Ly) ? (n.Lx > 0 ? 4 : 3) : (n.Ly > 0 ? 1 : 2); // +Y = up
         }
+        bool fromStick = dir != 0 && !(Down(DxoButtons.Up) || Down(DxoButtons.Down) || Down(DxoButtons.Left) || Down(DxoButtons.Right));
+        // A stick never changes a setting: on a focused slider it does nothing (the D-pad adjusts it).
+        if (fromStick && FocusedIsSlider()) dir = 0;
 
         if (dir != 0 || (b & ~_prev) != 0) UsingPad = true;
 
         var now = DateTime.UtcNow;
         if (dir == 0) _dir = 0;
-        else if (dir != _dir) { _dir = dir; _nextRepeat = now + FirstDelay; Move(dir); }
-        else if (now >= _nextRepeat) { _nextRepeat = now + RepeatEvery; Move(dir); }
+        else if (dir != _dir || fromStick != _stickDir)
+        {
+            _dir = dir;
+            _stickDir = fromStick;
+            _nextRepeat = now + (fromStick ? StickFirstDelay : FirstDelay);
+            Move(dir);
+        }
+        else if (now >= _nextRepeat) { _nextRepeat = now + (fromStick ? StickRepeatEvery : RepeatEvery); Move(dir); }
 
         // ---- buttons (edge-triggered) ----
         if (Edge(DxoButtons.South)) _win.NavActivate();   // Cross / A
@@ -107,10 +161,20 @@ public sealed class ControllerNavigator
         if (Edge(DxoButtons.Start)) _win.NavTogglePane(); // Options: the page's own details (Games); the menu stays collapsed
         if (Edge(DxoButtons.Home)) _win.NavHome();        // PS: Home
 
-        // ---- right stick scroll ----
-        if (MathF.Abs(n.Ry) > ScrollGate) _win.NavScroll(-n.Ry * 28); // +Y up = scroll up
+        // ---- right stick scroll (not on a live page: the stick is the preview's) ----
+        if (!livePage && MathF.Abs(n.Ry) > ScrollGate) _win.NavScroll(-n.Ry * 28); // +Y up = scroll up
 
         _prev = b;
+    }
+
+    private bool FocusedIsSlider()
+    {
+        try
+        {
+            var root = _win.Content?.XamlRoot;
+            return root is not null && FocusManager.GetFocusedElement(root) is RangeBase;
+        }
+        catch { return false; }
     }
 
     private void Move(int dir) => _win.NavDirection(dir switch

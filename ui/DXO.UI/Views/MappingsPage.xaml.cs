@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using DXO.UI.Controls;
 using DXO.UI.Native;
+using DXO.UI.Services;
 using DXO.UI.ViewModels;
 using IOPath = System.IO.Path;
 
@@ -84,7 +85,7 @@ public sealed record TypeChoice(int Index, string Glyph, string Title, string De
 /// Three lists (the bar at the top): the normal mappings, the shift layer, and
 /// combos (two buttons together). A button's mapping has up to three actions,
 /// chosen with the Press / Hold / Double-tap bar above the editor.
-public sealed partial class MappingsPage : Page
+public sealed partial class MappingsPage : Page, ILivePage
 {
     private static readonly string[] Types = { "same", "button", "key", "mouse", "disabled", "macro", "launch" };
     private static readonly PressChoice NoPress = new("(nothing else)", new PressModel { Type = "" });
@@ -175,14 +176,37 @@ public sealed partial class MappingsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         if (e.Parameter is "embedded") Header.Visibility = Visibility.Collapsed;
+        LiveInput.Enter(this);
         Visual.LoadSkin(ControllerVisualizer.SkinFor(App.Device.Kind));
         LoadModel();
         App.Device.StateUpdated += OnState;
         _timer.Start();
     }
 
+    // ---- Live: press a real button to jump to its label ----
+    public bool AutoLive => false;
+
+    private void GoLive_Click(object sender, RoutedEventArgs e) => LiveInput.Start();
+
+    private static readonly Dictionary<DxoButtons, string> LiveKeys = new()
+    {
+        [DxoButtons.South] = "cross", [DxoButtons.East] = "circle", [DxoButtons.West] = "square", [DxoButtons.North] = "triangle",
+        [DxoButtons.L1] = "l1", [DxoButtons.R1] = "r1", [DxoButtons.L2] = "l2", [DxoButtons.R2] = "r2",
+        [DxoButtons.L3] = "l3", [DxoButtons.R3] = "r3", [DxoButtons.Select] = "share", [DxoButtons.Start] = "options",
+        [DxoButtons.Home] = "ps", [DxoButtons.Touchpad] = "touchpad", [DxoButtons.Mute] = "mute",
+        [DxoButtons.Up] = "up", [DxoButtons.Down] = "down", [DxoButtons.Left] = "left", [DxoButtons.Right] = "right",
+        [DxoButtons.PaddleL] = "paddle_l", [DxoButtons.PaddleR] = "paddle_r", [DxoButtons.FnL] = "fn_l", [DxoButtons.FnR] = "fn_r",
+    };
+
+    public void OnLiveButton(DxoButtons button)
+    {
+        if (Combos || !LiveKeys.TryGetValue(button, out var key)) return;
+        if (_rows.FirstOrDefault(r => r.Key == key) is MappingRow row) SelectRow(row);
+    }
+
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
+        LiveInput.Leave(this);
         App.Device.StateUpdated -= OnState;
         _timer.Stop();
         if (_saveTimer.IsEnabled) { _saveTimer.Stop(); SaveNow(); }

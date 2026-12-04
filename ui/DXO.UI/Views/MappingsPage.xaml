@@ -282,12 +282,20 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="SaveStatus" Style="{StaticResource DxoCaption}" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Click="ResetAll_Click">
+            <Button Grid.Column="1" Margin="0,0,8,0" HorizontalAlignment="Right" Click="GoLive_Click" Height="36" CornerRadius="10"
+                    ToolTipService.ToolTip="Every press and stick goes to the preview; nothing in the window moves. Hold Circle to leave.">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE7FC;" FontSize="14" />
+                    <TextBlock Text="Test with controller" FontWeight="SemiBold" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Click="ResetAll_Click">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE777;" FontSize="14" /><TextBlock Text="Reset all" /></StackPanel>
             </Button>
-            <Button x:Name="SaveButton" Grid.Column="2" Click="Undo_Click" IsEnabled="False">
+            <Button x:Name="SaveButton" Grid.Column="3" Click="Undo_Click" IsEnabled="False">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7A7;" FontSize="14" /><TextBlock Text="Undo" FontWeight="SemiBold" /></StackPanel>
             </Button>
         </Grid>

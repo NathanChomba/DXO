@@ -10,10 +10,12 @@ namespace DXO.UI.Views;
 
 public sealed record Feature(string Name, string Glyph, Brush Brush);
 
-public sealed partial class MyControllerPage : Page
+public sealed partial class MyControllerPage : Page, Services.ILivePage
 {
     public DeviceViewModel Device => App.Device;
     private readonly ObservableCollection<Feature> _features = new();
+
+    public bool AutoLive => false;
 
     public MyControllerPage()
     {
@@ -25,6 +27,7 @@ public sealed partial class MyControllerPage : Page
     {
         Device.PropertyChanged += OnDeviceChanged;
         Device.StateUpdated += OnState;
+        Services.LiveInput.Enter(this);
         Visualizer.LoadSkin(Controls.ControllerVisualizer.SkinFor(Device.Kind));
         BuildFeatures();
     }
@@ -33,6 +36,7 @@ public sealed partial class MyControllerPage : Page
     {
         Device.PropertyChanged -= OnDeviceChanged;
         Device.StateUpdated -= OnState;
+        Services.LiveInput.Leave(this);
     }
 
     private void OnState(Native.DxoState s)

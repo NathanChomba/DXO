@@ -18,6 +18,10 @@ public sealed class AppSettings
     public bool IncludeGeneric { get; set; }
     /// Drive the DXO window with the controller (focus, invoke, scroll) while it's in front.
     public bool ControllerNavigation { get; set; } = true;
+    /// Live mode (editing pages): how long Circle is held to leave it, in seconds (0.5 to 1.5).
+    public double LiveHoldSeconds { get; set; } = 0.8;
+    /// "dark" (Obsidian, the default), "light", or "system" (follow Windows). Applied at start.
+    public string Theme { get; set; } = "dark";
     /// System chords: hold PS + a button for power-off, volume, screenshot, show/hide.
     public bool SystemChords { get; set; } = true;
 

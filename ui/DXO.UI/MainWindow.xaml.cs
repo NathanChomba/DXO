@@ -561,6 +561,7 @@ public sealed partial class MainWindow : Window
 
     private void Root_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (e.Key == Windows.System.VirtualKey.Escape && Services.LiveInput.IsLive) { Services.LiveInput.Stop(); e.Handled = true; return; }
         if (e.Key == Windows.System.VirtualKey.Escape && _cardOpen) { CloseCard(); e.Handled = true; }
     }
 

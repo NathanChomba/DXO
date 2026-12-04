@@ -22,6 +22,9 @@ public sealed partial class SettingsPage : Page
         StartToggle.IsOn = Autostart.IsEnabled;
         GenericToggle.IsOn = App.Settings.IncludeGeneric;
         NavToggle.IsOn = App.Settings.ControllerNavigation;
+        LiveHoldSlider.Value = Math.Clamp(App.Settings.LiveHoldSeconds, 0.5, 1.5);
+        LiveHoldText.Text = $"{LiveHoldSlider.Value:0.0} s";
+        ThemeBox.SelectedIndex = App.Settings.Theme switch { "light" => 1, "system" => 2, _ => 0 };
         ChordToggle.IsOn = App.Settings.SystemChords;
         BatteryToggle.IsOn = App.Settings.LowBatteryWarning;
         KeyboardToggle.IsOn = App.Settings.OnScreenKeyboard;
@@ -109,6 +112,37 @@ public sealed partial class SettingsPage : Page
         App.Settings.IncludeGeneric = GenericToggle.IsOn;
         App.Settings.Save();
         App.Engine?.SetIncludeGeneric(GenericToggle.IsOn);
+    }
+
+    private void LiveHold_Changed(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (LiveHoldText is null) return;
+        LiveHoldText.Text = $"{LiveHoldSlider.Value:0.0} s";
+        if (_loading) return;
+        App.Settings.LiveHoldSeconds = Math.Round(LiveHoldSlider.Value, 1);
+        App.Settings.Save();
+    }
+
+    private void Theme_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ThemeBox.SelectedIndex < 0) return;
+        string theme = ThemeBox.SelectedIndex switch { 1 => "light", 2 => "system", _ => "dark" };
+        if (theme == App.Settings.Theme) return;
+        App.Settings.Theme = theme;
+        App.Settings.Save();
+        ThemeRestart.Visibility = Visibility.Visible; // a theme is applied when DXO starts
+    }
+
+    /// Start a fresh DXO, then close this one.
+    private void ThemeRestart_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var exe = System.Environment.ProcessPath;
+            if (exe is not null) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true, Arguments = "--restarted" });
+        }
+        catch (Exception ex) { App.LogCrash("Theme restart", ex); return; }
+        (((App)Application.Current).MainWindowRef as MainWindow)?.ExitApp();
     }
 
     private void Nav_Toggled(object sender, RoutedEventArgs e)

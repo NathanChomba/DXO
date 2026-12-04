@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="DXO.UI.Controls.LiveCue"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Visibility="Collapsed">
+
+    <!-- Shown while Live is on: the controller goes to the preview, nothing in the
+         window moves. The ring fills while Circle is held; full = back to Browse. -->
+    <Border Padding="14,8,8,8" CornerRadius="20" BorderThickness="1"
+            Background="{StaticResource DxoSurfaceRaised}" BorderBrush="{StaticResource DxoStroke}">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+            <Ellipse Width="8" Height="8" Fill="{StaticResource DxoSuccess}" VerticalAlignment="Center" />
+            <TextBlock FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource DxoWhite}">
+                <Run Text="Live" FontWeight="SemiBold" /><Run Text="  ·  controller locked to the preview" Foreground="{StaticResource DxoTextSecondary}" />
+            </TextBlock>
+            <Grid Width="26" Height="26" VerticalAlignment="Center" ToolTipService.ToolTip="Hold Circle to leave Live">
+                <Ellipse Stroke="{StaticResource DxoStroke}" StrokeThickness="2.5" />
+                <Ellipse x:Name="Ring" Stroke="{StaticResource DxoWhite}" StrokeThickness="2.5" StrokeDashCap="Round"
+                         RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                    <Ellipse.RenderTransform><RotateTransform Angle="-90" /></Ellipse.RenderTransform>
+                </Ellipse>
+                <TextBlock Text="&#x25CB;" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{StaticResource DxoWhite}" />
+            </Grid>
+            <TextBlock x:Name="HoldText" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource DxoTextSecondary}" />
+            <Button Click="Exit_Click" Height="28" Padding="10,0" CornerRadius="14" AutomationProperties.Name="Leave Live">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE711;" FontSize="11" />
+                    <TextBlock Text="Exit" FontSize="12" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Border>
+</UserControl>

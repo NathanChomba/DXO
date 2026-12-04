@@ -12,7 +12,7 @@ namespace DXO.UI.Views;
 /// Sticks and triggers for the profile the selected controller runs.
 /// Every edit applies live; the file is written a moment after the last change.
 /// Undo walks back through this visit's edits.
-public sealed partial class SticksPage : Page
+public sealed partial class SticksPage : Page, ILivePage
 {
     private ProfileModel? _model;
     private bool _loading = true;
@@ -29,8 +29,13 @@ public sealed partial class SticksPage : Page
         _loading = false;
     }
 
+    public bool AutoLive => false;
+
+    private void GoLive_Click(object sender, RoutedEventArgs e) => LiveInput.Start();
+
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
+        LiveInput.Enter(this);
         App.Device.StateUpdated += OnState;
         Load();
     }
@@ -38,6 +43,7 @@ public sealed partial class SticksPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         App.Device.StateUpdated -= OnState;
+        LiveInput.Leave(this);
         if (_saveTimer.IsEnabled) { _saveTimer.Stop(); SaveNow(); }
     }
 

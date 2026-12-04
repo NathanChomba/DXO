@@ -10,7 +10,7 @@ using Windows.Foundation;
 namespace DXO.UI.Views;
 
 /// Packet timing graph + raw report viewer.
-public sealed partial class DiagnosticsPage : Page
+public sealed partial class DiagnosticsPage : Page, Services.ILivePage
 {
     private const int BytesShown = 128; // a BT DS4 report is padded to 547; the data is up front
     private const int BytesPerRow = 16;
@@ -21,6 +21,8 @@ public sealed partial class DiagnosticsPage : Page
     private byte[] _prev = Array.Empty<byte>();
     private readonly DateTime[] _changedAt = new DateTime[BytesShown];
 
+    public bool AutoLive => true;
+
     public DiagnosticsPage()
     {
         InitializeComponent();
@@ -30,6 +32,7 @@ public sealed partial class DiagnosticsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         App.Engine?.SetDiagActive(true); // workers record jitter/last-report only while we're here
+        Services.LiveInput.Enter(this); // Live input: the controller goes to the preview straight away
         _timer.Start();
     }
 
@@ -37,6 +40,7 @@ public sealed partial class DiagnosticsPage : Page
     {
         _timer.Stop();
         App.Engine?.SetDiagActive(false);
+        Services.LiveInput.Leave(this);
     }
 
     private void GraphHost_SizeChanged(object sender, SizeChangedEventArgs e) => Tick(force: true);

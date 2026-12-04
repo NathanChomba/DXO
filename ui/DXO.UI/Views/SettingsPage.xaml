@@ -40,6 +40,15 @@
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7FC;" /></controls:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="NavToggle" Toggled="Nav_Toggled" />
             </controls:SettingsCard>
+                <controls:SettingsCard Header="Leaving Live"
+                                       Description="On Buttons, Sticks and triggers and Live input, the controller can go Live: every press and stick goes to the preview and nothing in the window moves. Hold Circle this long to get back to moving around.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE916;" /></controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Slider x:Name="LiveHoldSlider" Width="180" Minimum="0.5" Maximum="1.5" StepFrequency="0.1" ValueChanged="LiveHold_Changed"
+                                AutomationProperties.Name="Hold Circle to leave Live, seconds" />
+                        <TextBlock x:Name="LiveHoldText" Width="40" VerticalAlignment="Center" />
+                    </StackPanel>
+                </controls:SettingsCard>
             <controls:SettingsCard Header="Controller shortcuts (chords)"
                                    Description="Hold PS and press another button: Share powers off the controller, D-pad Up/Down changes volume (Left mutes), Touchpad takes a screenshot, L3 shows/hides this window. A quick PS tap still works normally. Works even while you're in a game.">
                 <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEDA7;" /></controls:SettingsCard.HeaderIcon>
@@ -149,6 +158,20 @@
                     <ComboBoxItem Content="Slideshow" Tag="Slideshow" />
                 </ComboBox>
             </controls:SettingsCard>
+                <controls:SettingsCard Header="Theme"
+                                       Description="Dark is DXO's Obsidian look; Light is the same monochrome style on white. Takes effect the next time DXO starts.">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ComboBox x:Name="ThemeBox" Width="160" SelectionChanged="Theme_Changed" AutomationProperties.Name="Theme">
+                            <x:String>Dark</x:String>
+                            <x:String>Light</x:String>
+                            <x:String>Match Windows</x:String>
+                        </ComboBox>
+                        <Button x:Name="ThemeRestart" Click="ThemeRestart_Click" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE72C;" FontSize="13" /><TextBlock Text="Restart DXO" /></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </controls:SettingsCard>
 
             <TextBlock Text="Animations" Style="{StaticResource DxoSectionTitle}" />
             <controls:SettingsCard Header="Window animation scale" Description="The controller card growing out of a pill and closing again.">
