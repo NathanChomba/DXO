@@ -323,6 +323,35 @@
                                         <x:String>After 1 hour</x:String>
                                     </ComboBox>
                                 </Grid>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE8CB;" FontSize="14" Foreground="{StaticResource DxoTextSecondary}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Player slot" />
+                                        <TextBlock Text="Swaps with the pad already there" Style="{StaticResource DxoCaption}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="CardSlotBox" Grid.Column="2" Width="120" SelectionChanged="CardSlot_SelectionChanged"
+                                              AutomationProperties.Name="Player slot">
+                                        <x:String>Player 1</x:String>
+                                        <x:String>Player 2</x:String>
+                                        <x:String>Player 3</x:String>
+                                        <x:String>Player 4</x:String>
+                                    </ComboBox>
+                                </Grid>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE7E8;" FontSize="14" Foreground="{StaticResource DxoTextSecondary}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Turn off" />
+                                        <TextBlock x:Name="CardPowerNote" Text="Bluetooth only" Style="{StaticResource DxoCaption}" />
+                                    </StackPanel>
+                                    <Button x:Name="CardPowerOff" Grid.Column="2" Click="CardPowerOff_Click" Width="120" Height="34">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE7E8;" FontSize="13" />
+                                            <TextBlock Text="Turn off" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
                                 <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                                     <Button x:Name="CardReconnect" HorizontalAlignment="Stretch" Height="34" Click="CardReconnect_Click">

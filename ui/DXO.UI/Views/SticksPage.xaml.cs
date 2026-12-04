@@ -45,12 +45,13 @@ public sealed partial class SticksPage : Page
     {
         _model = ProfileStore.Active();
         bool has = _model is not null;
-        LeftStick.IsEnabled = RightStick.IsEnabled = TrigStart.IsEnabled = has;
+        LeftStick.IsEnabled = RightStick.IsEnabled = TrigStart.IsEnabled = TrigFull.IsEnabled = has;
         if (_model is null) { SaveStatus.Text = "No controller connected"; return; }
         _loading = true;
         LeftStick.Load(_model.LeftStick);
         RightStick.Load(_model.RightStick);
         TrigStart.Value = Math.Clamp(_model.TriggerDeadzone, 0, 0.3);
+        TrigFull.Value = Math.Clamp(_model.TriggerOuter, 0.5, 1);
         _loading = false;
         ShowTrigStart();
         _lastJson = _model.ToJson();
@@ -61,12 +62,16 @@ public sealed partial class SticksPage : Page
 
     private void TrigStart_Changed(object sender, RangeBaseValueChangedEventArgs e)
     {
-        if (TrigStartValue is null) return;
+        if (TrigStartValue is null || TrigFullValue is null) return;
         ShowTrigStart();
         Edited();
     }
 
-    private void ShowTrigStart() => TrigStartValue.Text = $"{TrigStart.Value * 100:0}%";
+    private void ShowTrigStart()
+    {
+        TrigStartValue.Text = $"{TrigStart.Value * 100:0}%";
+        TrigFullValue.Text = $"{TrigFull.Value * 100:0}%";
+    }
 
     private void Edited()
     {
@@ -74,6 +79,7 @@ public sealed partial class SticksPage : Page
         LeftStick.Read(_model.LeftStick);
         RightStick.Read(_model.RightStick);
         _model.TriggerDeadzone = (float)Math.Round(TrigStart.Value, 2);
+        _model.TriggerOuter = (float)Math.Round(Math.Max(TrigFull.Value, TrigStart.Value + 0.05), 2);
         var json = _model.ToJson();
         if (json == _lastJson) return;
         _undo.Push(_lastJson);
@@ -107,6 +113,7 @@ public sealed partial class SticksPage : Page
         LeftStick.Load(back.LeftStick);
         RightStick.Load(back.RightStick);
         TrigStart.Value = Math.Clamp(back.TriggerDeadzone, 0, 0.3);
+        TrigFull.Value = Math.Clamp(back.TriggerOuter, 0.5, 1);
         _loading = false;
         ShowTrigStart();
         UndoButton.IsEnabled = _undo.Count > 0;
@@ -118,18 +125,22 @@ public sealed partial class SticksPage : Page
     {
         LeftStick.ShowLive(s.LX, s.LY);
         RightStick.ShowLive(s.RX, s.RY);
-        ShowTrigger(s.L2, L2Track, L2Dead, L2Fill, L2Mark, L2Value);
-        ShowTrigger(s.R2, R2Track, R2Dead, R2Fill, R2Mark, R2Value);
+        ShowTrigger(s.L2, L2Track, L2Dead, L2Fill, L2Mark, L2Full, L2FullMark, L2Value);
+        ShowTrigger(s.R2, R2Track, R2Dead, R2Fill, R2Mark, R2Full, R2FullMark, R2Value);
     }
 
-    private void ShowTrigger(float v, FrameworkElement track, FrameworkElement dead, FrameworkElement fill, FrameworkElement mark, TextBlock value)
+    private void ShowTrigger(float v, FrameworkElement track, FrameworkElement dead, FrameworkElement fill, FrameworkElement mark,
+                             FrameworkElement full, FrameworkElement fullMark, TextBlock value)
     {
         double w = track.ActualWidth;
         if (w <= 0) return;
         double start = TrigStart.Value;
         dead.Width = start * w;
         mark.Margin = new Thickness(start * w - 1, 0, 0, 0);
-        double used = v <= start ? 0 : (v - start) / (1 - start);
+        double outer = Math.Max(TrigFull.Value, start + 0.01);
+        full.Width = (1 - outer) * w;
+        fullMark.Margin = new Thickness(outer * w - 1, 0, 0, 0);
+        double used = v <= start ? 0 : Math.Min(1, (v - start) / (outer - start));
         fill.Width = Math.Max(0, v * w);
         fill.Opacity = v <= start ? 0.35 : 1;
         value.Text = $"{v * 100:0}% → {used * 100:0}%";

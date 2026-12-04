@@ -20,6 +20,8 @@ public sealed class ProfileModel
     public StickModel LeftStick { get; set; } = new();
     public StickModel RightStick { get; set; } = new();
     public float TriggerDeadzone { get; set; } = 0.02f;
+    /// Trigger travel that already counts as a full press (1 = the very end).
+    public float TriggerOuter { get; set; } = 1.0f;
     /// [from, to] pairs, e.g. ["cross", "circle"]
     public List<List<string>> Remap { get; set; } = new();
     /// Per-button actions (Mappings page). Rust: bindings.rs `Binding`.
@@ -79,6 +81,8 @@ public sealed class StickModel
     public bool InvertY { get; set; }
     /// Size of the GAME's own deadzone to cancel out (0 = off).
     public float AntiDeadzone { get; set; }
+    /// Square (axial) deadzone instead of round.
+    public bool Square { get; set; }
 }
 
 /// Rust: #[serde(tag = "type")] enum Curve { Linear, Power { exponent }, Smooth { amount }, Bezier { x1, y1, x2, y2 } }

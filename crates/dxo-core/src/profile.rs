@@ -72,11 +72,15 @@ pub struct StickConfig {
     /// Size of the GAME's built-in deadzone to compensate for (0 = off).
     /// See `mapping::anti_deadzone`.
     pub anti_deadzone: f32,
+    /// Square (axial) deadzone: each axis on its own, so a small sideways
+    /// drift is ignored even while the other axis is pushed. false = round
+    /// (radial), the default.
+    pub square: bool,
 }
 
 impl Default for StickConfig {
     fn default() -> Self {
-        Self { deadzone: 0.08, outer: 0.98, curve: Curve::Linear, invert_y: false, anti_deadzone: 0.0 }
+        Self { deadzone: 0.08, outer: 0.98, curve: Curve::Linear, invert_y: false, anti_deadzone: 0.0, square: false }
     }
 }
 
@@ -216,6 +220,8 @@ pub struct Profile {
     pub left_stick: StickConfig,
     pub right_stick: StickConfig,
     pub trigger_deadzone: f32,
+    /// Trigger travel that already counts as a full press (1.0 = the very end).
+    pub trigger_outer: f32,
     /// (from, to) pairs using names from `mapping::button_from_name`.
     /// Older, simpler form; the Mappings page writes `bindings` instead.
     pub remap: Vec<(String, String)>,
@@ -273,6 +279,7 @@ impl Default for Profile {
             left_stick: StickConfig::default(),
             right_stick: StickConfig::default(),
             trigger_deadzone: 0.02,
+            trigger_outer: 1.0,
             remap: vec![],
             bindings: vec![],
             lightbar: [0, 64, 255],

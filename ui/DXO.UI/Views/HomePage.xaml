@@ -174,12 +174,21 @@
                                 <TextBlock x:Name="VigemText" Grid.Column="2" FontSize="12" VerticalAlignment="Center" />
                             </Grid>
                         </StackPanel>
-                        <Button Grid.Row="3" Tag="virtual" Click="Tile_Click" Height="40" Padding="16,0" CornerRadius="10">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xE8AB;" FontSize="14" />
-                                <TextBlock Text="Change output" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="EmuToggle" Click="EmuToggle_Click" Height="40" Padding="16,0" CornerRadius="10"
+                                    ToolTipService.ToolTip="Stop: games read the real controllers directly until you start it again. Your settings are kept.">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon x:Name="EmuToggleIcon" Glyph="&#xE71A;" FontSize="14" />
+                                    <TextBlock x:Name="EmuToggleText" Text="Stop" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <Button Tag="virtual" Click="Tile_Click" Height="40" Padding="16,0" CornerRadius="10">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE8AB;" FontSize="14" />
+                                    <TextBlock Text="Change output" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </Border>
 

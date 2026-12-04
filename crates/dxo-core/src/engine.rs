@@ -131,6 +131,8 @@ struct Pad {
     reconnect: AtomicBool,
     /// UI asked for a manual gyro calibration.
     calibrate_gyro: AtomicBool,
+    /// UI asked to turn this (Bluetooth) controller off.
+    power_off: AtomicBool,
     diag: Mutex<Diag>,
     /// A worker is driving this slot right now.
     active: AtomicBool,
@@ -150,6 +152,7 @@ impl Pad {
             profile: Mutex::new(Arc::new(Profile::default())),
             reconnect: AtomicBool::new(false),
             calibrate_gyro: AtomicBool::new(false),
+            power_off: AtomicBool::new(false),
             diag: Mutex::new(Diag::default()),
             active: AtomicBool::new(false),
             controller_id: Mutex::new(None),
@@ -176,6 +179,11 @@ struct Shared {
     /// Ask the manager to scan now instead of waiting for its next tick.
     rescan: AtomicBool,
     enable_virtual: bool,
+    /// Home's Stop: every controller runs native (no virtual pad, nothing
+    /// hidden) until started again. Saved per-controller settings are untouched.
+    emulation_off: AtomicBool,
+    /// Player-slot moves in progress: device path -> (slot it should take, until when).
+    slot_pref: Mutex<HashMap<CString, (usize, Instant)>>,
     pads: Vec<Arc<Pad>>,
     selected: AtomicUsize,
     /// Engine-wide problem (no controller, HidHide missing...).
@@ -336,6 +344,8 @@ impl Engine {
             window_toggle: AtomicBool::new(false),
             rescan: AtomicBool::new(true),
             enable_virtual: cfg.enable_virtual,
+            emulation_off: AtomicBool::new(false),
+            slot_pref: Mutex::new(HashMap::new()),
             pads: (0..MAX_PADS).map(|i| Arc::new(Pad::new(i))).collect(),
             selected: AtomicUsize::new(0),
             global_error: Mutex::new(None),
@@ -457,6 +467,50 @@ impl Engine {
     /// virtual pad, then reconnect and hide again.
     pub fn request_reconnect(&self) {
         self.shared.current().reconnect.store(true, Ordering::Release);
+    }
+
+    /// Turn a Bluetooth controller off (USB pads ignore it).
+    pub fn power_off(&self, slot: usize) {
+        if let Some(p) = self.shared.pads.get(slot) {
+            p.power_off.store(true, Ordering::Release);
+        }
+    }
+
+    /// Give the controller in `from` player slot `to`. A controller already
+    /// there takes `from`. Both reconnect into their new slots.
+    pub fn move_to_slot(&self, from: usize, to: usize) {
+        let sh = &self.shared;
+        if from >= MAX_PADS || to >= MAX_PADS || from == to || !sh.pads[from].active.load(Ordering::Acquire) {
+            return;
+        }
+        let until = Instant::now() + Duration::from_secs(10);
+        let (a, b) = (&sh.pads[from], &sh.pads[to]);
+        let b_active = b.active.load(Ordering::Acquire);
+        {
+            let mut pref = sh.slot_pref.lock().unwrap();
+            if let Some(p) = a.path.lock().unwrap().clone() {
+                pref.insert(p, (to, until));
+            }
+            if b_active {
+                if let Some(p) = b.path.lock().unwrap().clone() {
+                    pref.insert(p, (from, until));
+                }
+            }
+        }
+        log::info!("moving player {} to player {}", from + 1, to + 1);
+        a.reconnect.store(true, Ordering::Release);
+        if b_active {
+            b.reconnect.store(true, Ordering::Release);
+        }
+    }
+
+    /// Home's Stop / Start: false = every controller runs native until turned on again.
+    pub fn set_emulation(&self, on: bool) {
+        self.shared.emulation_off.store(!on, Ordering::Release);
+    }
+
+    pub fn emulation(&self) -> bool {
+        !self.shared.emulation_off.load(Ordering::Acquire)
     }
 
     pub fn diag(&self) -> Diag {
@@ -901,6 +955,9 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
             if owned.contains(&f.path) || own_virtual.contains(&f.path) || cooldown.contains_key(&f.path) {
                 continue;
             }
+            if waiting_for_slot(&sh, &f.path) {
+                continue; // being moved to a player slot that's still emptying
+            }
             let Some(slot) = pick_slot(&sh, &f.path) else {
                 log::warn!("already driving {MAX_PADS} controllers; ignoring {}", f.product);
                 break;
@@ -970,10 +1027,23 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
     }
 }
 
+/// A device being moved to another player slot waits until that slot is free.
+fn waiting_for_slot(sh: &Shared, path: &CString) -> bool {
+    let mut pref = sh.slot_pref.lock().unwrap();
+    pref.retain(|_, (_, until)| Instant::now() < *until);
+    pref.get(path).is_some_and(|(slot, _)| sh.pads[*slot].active.load(Ordering::Acquire))
+}
+
 /// Slot for a newly found device: the one it used before (keeps its profile),
 /// else an empty one that hasn't held a pad recently, else any free one.
 fn pick_slot(sh: &Shared, path: &CString) -> Option<usize> {
     let free = |p: &&Arc<Pad>| !p.active.load(Ordering::Acquire);
+    // Moved by the player ("swap player slot"): that slot first.
+    if let Some((slot, _)) = sh.slot_pref.lock().unwrap().remove(path) {
+        if !sh.pads[slot].active.load(Ordering::Acquire) {
+            return Some(slot);
+        }
+    }
     if let Some(p) = sh.pads.iter().filter(free).find(|p| p.path.lock().unwrap().as_ref() == Some(path)) {
         return Some(p.slot);
     }
@@ -1143,8 +1213,20 @@ fn run_pad(sh: &Shared, pad: &Pad, dev: Device, hh: Option<Arc<HidHide>>) {
             }
             break "reconnect requested".into();
         }
-        if profile.target != conn.target || profile.hide_physical != conn.hide_requested {
-            break format!("setup changed (target {:?}, hide {})", profile.target, profile.hide_physical);
+        let (want_target, want_hide) = setup_of(sh, &profile);
+        if want_target != conn.target || want_hide != conn.hide_requested {
+            break format!("setup changed (target {:?}, hide {})", want_target, want_hide);
+        }
+        // ---- turn off from the UI (Bluetooth only) --------------------------
+        if pad.power_off.swap(false, Ordering::AcqRel) {
+            if conn.dev.info.transport == Transport::Bluetooth {
+                if let Some(mac) = &bt_mac {
+                    match crate::bluetooth::disconnect(mac) {
+                        Ok(()) => break "turned off from DXO".into(),
+                        Err(e) => log::warn!("power off: {e}"),
+                    }
+                }
+            }
         }
 
         // ---- input ----------------------------------------------------------
@@ -1548,14 +1630,25 @@ fn is_activity(prev: &PadState, now: &PadState) -> bool {
         || now.touch[0].active != prev.touch[0].active
 }
 
+/// What this pad should be set up as: its profile's target and hiding, or
+/// plain native while Home's Stop is on.
+fn setup_of(sh: &Shared, p: &Profile) -> (VirtualTarget, bool) {
+    if sh.emulation_off.load(Ordering::Acquire) {
+        (VirtualTarget::None, false)
+    } else {
+        (p.target, p.hide_physical)
+    }
+}
+
 /// Plug in the virtual pad and hide the real one. `Ok(None)` = the device was
 /// just restarted so other apps lose it; the manager reopens it in a moment.
 fn connect(sh: &Shared, pad: &Pad, dev: Device, hh: Option<&HidHide>) -> Result<Option<Conn>> {
     let profile = pad.profile.lock().unwrap().clone();
+    let (target, hide) = setup_of(sh, &profile);
 
     // 1. Hide the real pad first...
     let mut hidden_instance = None;
-    if sh.enable_virtual && profile.hide_physical {
+    if sh.enable_virtual && hide {
         let path = dev.info.path.to_string_lossy().into_owned();
         match (hh, hidhide::instance_id_from_path(&path)) {
             (Some(h), Some(id)) => match h.hide(&id) {
@@ -1591,11 +1684,11 @@ fn connect(sh: &Shared, pad: &Pad, dev: Device, hh: Option<&HidHide>) -> Result<
     }
 
     // 3. Only now plug in the one virtual pad games will use.
-    let vpad: Box<dyn VirtualPad> = if sh.enable_virtual && profile.target != VirtualTarget::None {
+    let vpad: Box<dyn VirtualPad> = if sh.enable_virtual && target != VirtualTarget::None {
         // Our virtual pad is about to appear (some show up as a HID gamepad too):
         // tell the manager that anything new in the next few seconds is ours.
         *sh.virtual_window.lock().unwrap() = Some(Instant::now() + Duration::from_secs(5));
-        match virtual_pad::create(profile.target) {
+        match virtual_pad::create(target) {
             Ok(v) => v,
             Err(e) => {
                 if let (Some(h), Some(id)) = (hh, hidden_instance.as_deref()) {
@@ -1611,7 +1704,7 @@ fn connect(sh: &Shared, pad: &Pad, dev: Device, hh: Option<&HidHide>) -> Result<
         Box::new(NullPad)
     };
 
-    Ok(Some(Conn { dev, vpad, target: profile.target, hide_requested: profile.hide_physical, hidden_instance }))
+    Ok(Some(Conn { dev, vpad, target, hide_requested: hide, hidden_instance }))
 }
 
 #[cfg(test)]
@@ -1629,6 +1722,8 @@ mod tests {
             window_toggle: AtomicBool::new(false),
             rescan: AtomicBool::new(false),
             enable_virtual: false,
+            emulation_off: AtomicBool::new(false),
+            slot_pref: Mutex::new(HashMap::new()),
             pads: (0..MAX_PADS).map(|i| Arc::new(Pad::new(i))).collect(),
             selected: AtomicUsize::new(0),
             global_error: Mutex::new(None),

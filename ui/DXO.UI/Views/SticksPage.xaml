@@ -58,6 +58,8 @@
                                     <Rectangle x:Name="L2Dead" HorizontalAlignment="Left" Fill="#12FFFFFF" />
                                     <Rectangle x:Name="L2Fill" HorizontalAlignment="Left" Height="16" RadiusX="3" RadiusY="3" Fill="#FFD6D6D6" />
                                     <Rectangle x:Name="L2Mark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
+                                    <Rectangle x:Name="L2Full" HorizontalAlignment="Right" Fill="#12FFFFFF" />
+                                    <Rectangle x:Name="L2FullMark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -71,6 +73,8 @@
                                     <Rectangle x:Name="R2Dead" HorizontalAlignment="Left" Fill="#12FFFFFF" />
                                     <Rectangle x:Name="R2Fill" HorizontalAlignment="Left" Height="16" RadiusX="3" RadiusY="3" Fill="#FFD6D6D6" />
                                     <Rectangle x:Name="R2Mark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
+                                    <Rectangle x:Name="R2Full" HorizontalAlignment="Right" Fill="#12FFFFFF" />
+                                    <Rectangle x:Name="R2FullMark" HorizontalAlignment="Left" Width="2" Fill="{StaticResource DxoWhite}" />
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -82,6 +86,14 @@
                                     Header="Starts at" AutomationProperties.Name="Trigger start point"
                                     ToolTipService.ToolTip="Light touches below this are ignored, on both triggers" />
                             <TextBlock x:Name="TrigStartValue" Grid.Column="2" Style="{StaticResource DxoMono}" VerticalAlignment="Bottom" Margin="0,0,0,8" TextAlignment="Right" />
+                        </Grid>
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="44" /></Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xEA3A;" FontSize="14" Foreground="{StaticResource DxoTextSecondary}" />
+                            <Slider x:Name="TrigFull" Grid.Column="1" Minimum="0.5" Maximum="1" StepFrequency="0.01" ValueChanged="TrigStart_Changed"
+                                    Header="Full at" AutomationProperties.Name="Trigger full press point"
+                                    ToolTipService.ToolTip="Past this point the game already sees a full press, on both triggers" />
+                            <TextBlock x:Name="TrigFullValue" Grid.Column="2" Style="{StaticResource DxoMono}" VerticalAlignment="Bottom" Margin="0,0,0,8" TextAlignment="Right" />
                         </Grid>
                         <TextBlock Style="{StaticResource DxoCaption}" TextWrapping="Wrap"
                                    Text="Resistance effects for DualSense triggers are on the Triggers tab." />

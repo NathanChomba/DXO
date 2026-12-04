@@ -16,6 +16,7 @@ public sealed partial class StickPanel : UserControl
     private bool _loading = true;
     private string _curve = "linear";      // linear | smooth | precise | fast | custom
     private CurveModel _custom = new();     // a hand-made curve from the file, kept as is
+    private bool _square;                   // axial deadzone (engine: mapping.rs shape_stick_square)
 
     public StickPanel()
     {
@@ -32,6 +33,7 @@ public sealed partial class StickPanel : UserControl
         Outer.Value = Math.Clamp(s.Outer, 0.5, 1);
         Anti.Value = Math.Clamp(s.AntiDeadzone, 0, 0.4);
         Invert.IsOn = s.InvertY;
+        _square = s.Square;
         var c = s.Curve;
         switch (c.Type)
         {
@@ -43,6 +45,7 @@ public sealed partial class StickPanel : UserControl
         }
         _loading = false;
         ShowCurveChoice();
+        ShowShape();
         Redraw();
     }
 
@@ -52,6 +55,7 @@ public sealed partial class StickPanel : UserControl
         s.Outer = (float)Math.Round(Math.Max(Outer.Value, Inner.Value + 0.05), 2);
         s.AntiDeadzone = (float)Math.Round(Anti.Value, 2);
         s.InvertY = Invert.IsOn;
+        s.Square = _square;
         s.Curve = CurrentCurve();
     }
 
@@ -111,6 +115,22 @@ public sealed partial class StickPanel : UserControl
 
     private void Invert_Toggled(object sender, RoutedEventArgs e) => Edited();
 
+    private void Shape_Click(object sender, RoutedEventArgs e)
+    {
+        _square = ReferenceEquals(sender, ShapeSquare);
+        ShowShape();
+        Edited();
+    }
+
+    private void ShowShape()
+    {
+        ShapeRound.IsChecked = !_square;
+        ShapeSquare.IsChecked = _square;
+        ShapeNote.Text = _square ? "Each axis on its own" : "Same in every direction";
+        OuterRing.Visibility = InnerDisc.Visibility = _square ? Visibility.Collapsed : Visibility.Visible;
+        OuterBox.Visibility = InnerCross.Visibility = _square ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void Edited()
     {
         Redraw();
@@ -148,13 +168,31 @@ public sealed partial class StickPanel : UserControl
         double ring = r * 2 * Outer.Value;
         OuterRing.Width = OuterRing.Height = ring;
         InnerDisc.Width = InnerDisc.Height = Math.Max(2, r * 2 * Inner.Value);
+        OuterBox.Width = OuterBox.Height = ring * 0.92;
+        // Square deadzone: a cross of two bands, one per axis.
+        double band = Math.Max(1, r * Inner.Value), c0 = 64, len = r;
+        var g = new GeometryGroup();
+        g.Children.Add(new RectangleGeometry { Rect = new Windows.Foundation.Rect(c0 - band, c0 - len, band * 2, len * 2) });
+        g.Children.Add(new RectangleGeometry { Rect = new Windows.Foundation.Rect(c0 - len, c0 - band, len * 2, band * 2) });
+        InnerCross.Data = g;
     }
 
     /// Live stick position (raw, -1..1, y up). Called from the page's throttled UI snapshot.
     public void ShowLive(float x, float y)
     {
-        double mag = Math.Min(1, Math.Sqrt(x * x + y * y));
-        double outMag = Shape(mag);
+        double mag, outMag;
+        if (_square)
+        {
+            // Per axis: show the axis that's pushed furthest.
+            double ox = Shape(Math.Abs(x)), oy = Shape(Math.Abs(y));
+            mag = Math.Max(Math.Abs(x), Math.Abs(y));
+            outMag = Math.Max(ox, oy);
+        }
+        else
+        {
+            mag = Math.Min(1, Math.Sqrt(x * x + y * y));
+            outMag = Shape(mag);
+        }
         LiveText.Text = $"x {x:0.00}  y {y:0.00}";
         InOutText.Text = $"in {mag * 100:0}% → out {outMag * 100:0}%";
 

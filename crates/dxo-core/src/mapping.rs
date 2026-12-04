@@ -16,6 +16,39 @@ pub fn shape_stick(x: f32, y: f32, inner: f32, outer: f32, curve: Curve) -> (f32
     (x / mag * scaled, y / mag * scaled)
 }
 
+/// Square (axial) deadzone: each axis gets its own inner/outer and curve.
+pub fn shape_stick_square(x: f32, y: f32, inner: f32, outer: f32, curve: Curve) -> (f32, f32) {
+    let outer = outer.max(inner + 0.01);
+    let axis = |v: f32| -> f32 {
+        let m = v.abs();
+        if m <= inner {
+            return 0.0;
+        }
+        v.signum() * curve.apply(((m - inner) / (outer - inner)).clamp(0.0, 1.0))
+    };
+    (axis(x), axis(y))
+}
+
+/// Anti-deadzone per axis (goes with the square deadzone).
+pub fn anti_deadzone_square(x: f32, y: f32, anti: f32) -> (f32, f32) {
+    let anti = anti.clamp(0.0, 0.9);
+    if anti <= 0.0 {
+        return (x, y);
+    }
+    let axis = |v: f32| if v == 0.0 { 0.0 } else { v.signum() * (anti + v.abs() * (1.0 - anti)).min(1.0) };
+    (axis(x), axis(y))
+}
+
+fn shape_one_stick(x: f32, y: f32, c: &crate::profile::StickConfig) -> (f32, f32) {
+    if c.square {
+        let (x, y) = shape_stick_square(x, y, c.deadzone, c.outer, c.curve);
+        anti_deadzone_square(x, y, c.anti_deadzone)
+    } else {
+        let (x, y) = shape_stick(x, y, c.deadzone, c.outer, c.curve);
+        anti_deadzone(x, y, c.anti_deadzone)
+    }
+}
+
 /// Anti-deadzone: many games ignore the first 10-25 % of stick travel. Start
 /// our output at `anti` instead of 0 so the smallest push already clears the
 /// game's own deadzone. `anti` is the size of the game's deadzone (0 = off).
@@ -29,11 +62,13 @@ pub fn anti_deadzone(x: f32, y: f32, anti: f32) -> (f32, f32) {
     (x / mag * out, y / mag * out)
 }
 
-pub fn shape_trigger(v: f32, deadzone: f32) -> f32 {
+/// Trigger: nothing up to `deadzone`, a full press from `outer` on.
+pub fn shape_trigger(v: f32, deadzone: f32, outer: f32) -> f32 {
+    let outer = outer.clamp(deadzone + 0.01, 1.0);
     if v <= deadzone {
         0.0
     } else {
-        ((v - deadzone) / (1.0 - deadzone).max(0.01)).clamp(0.0, 1.0)
+        ((v - deadzone) / (outer - deadzone).max(0.01)).clamp(0.0, 1.0)
     }
 }
 
@@ -41,18 +76,16 @@ pub fn shape_trigger(v: f32, deadzone: f32) -> f32 {
 /// to call from the 1 kHz loop.
 pub fn apply(p: &Profile, raw: &PadState) -> PadState {
     let mut s = *raw;
-    (s.lx, s.ly) = shape_stick(raw.lx, raw.ly, p.left_stick.deadzone, p.left_stick.outer, p.left_stick.curve);
-    (s.rx, s.ry) = shape_stick(raw.rx, raw.ry, p.right_stick.deadzone, p.right_stick.outer, p.right_stick.curve);
-    (s.lx, s.ly) = anti_deadzone(s.lx, s.ly, p.left_stick.anti_deadzone);
-    (s.rx, s.ry) = anti_deadzone(s.rx, s.ry, p.right_stick.anti_deadzone);
+    (s.lx, s.ly) = shape_one_stick(raw.lx, raw.ly, &p.left_stick);
+    (s.rx, s.ry) = shape_one_stick(raw.rx, raw.ry, &p.right_stick);
     if p.left_stick.invert_y {
         s.ly = -s.ly;
     }
     if p.right_stick.invert_y {
         s.ry = -s.ry;
     }
-    s.l2 = shape_trigger(raw.l2, p.trigger_deadzone);
-    s.r2 = shape_trigger(raw.r2, p.trigger_deadzone);
+    s.l2 = shape_trigger(raw.l2, p.trigger_deadzone, p.trigger_outer);
+    s.r2 = shape_trigger(raw.r2, p.trigger_deadzone, p.trigger_outer);
 
     if !p.remap.is_empty() {
         // Pass 1: remove every remapped source. Pass 2: OR sources into
@@ -132,6 +165,27 @@ pub fn button_from_name(name: &str) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn square_deadzone_ignores_sideways_drift_while_pushing_up() {
+        // Round: a 0.05 sideways drift at full up still leaks a little x through.
+        let (rx, _) = shape_stick(0.05, 1.0, 0.1, 1.0, Curve::Linear);
+        assert!(rx.abs() > 0.0);
+        // Square: that axis is inside its own deadzone, so x stays 0.
+        let (sx, sy) = shape_stick_square(0.05, 1.0, 0.1, 1.0, Curve::Linear);
+        assert_eq!(sx, 0.0);
+        assert!((sy - 1.0).abs() < 1e-5);
+        let (nx, _) = shape_stick_square(-0.55, 0.0, 0.1, 1.0, Curve::Linear);
+        assert!((nx + 0.5).abs() < 1e-5);
+    }
+
+    #[test]
+    fn trigger_outer_reaches_full_early() {
+        assert_eq!(shape_trigger(0.01, 0.02, 1.0), 0.0);
+        assert!((shape_trigger(0.9, 0.0, 0.9) - 1.0).abs() < 1e-5);
+        assert!((shape_trigger(0.5, 0.0, 1.0) - 0.5).abs() < 1e-5);
+        assert!((shape_trigger(0.46, 0.02, 0.9) - 0.5).abs() < 1e-3);
+    }
 
     #[test]
     fn deadzone_zeroes_small_input() {

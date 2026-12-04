@@ -88,16 +88,21 @@ public sealed partial class HomePage : Page
         AddTitle.Text = pads.Count == 0 ? "Connect a controller" : "Add a controller";
 
         // Emulation: green only when it's really running; amber only on a real fault.
-        bool fault = pads.Any(p => p.FaultVisibility == Visibility.Visible);
+        bool stopped = App.Engine is { } eng && !eng.Emulation;
+        EmuToggleText.Text = stopped ? "Start" : "Stop";
+        EmuToggleIcon.Glyph = stopped ? "" : "";
+        bool fault = !stopped && pads.Any(p => p.FaultVisibility == Visibility.Visible);
         (string text, string brush, string bg) chip =
-            pads.Count == 0 ? ("Idle", "DxoTextSecondary", "DxoSurfaceRaised")
+            stopped ? ("Stopped", "DxoTextSecondary", "DxoSurfaceRaised")
+            : pads.Count == 0 ? ("Idle", "DxoTextSecondary", "DxoSurfaceRaised")
             : fault ? ("Needs a look", "DxoWarning", "DxoSurfaceRaised")
             : emulated.Count > 0 ? ("Running", "DxoSuccess", "")
             : ("Off", "DxoTextSecondary", "DxoSurfaceRaised");
         EmuText.Text = chip.text;
         EmuText.Foreground = EmuDot.Fill = Res(chip.brush);
         EmuChip.Background = chip.bg.Length == 0 ? new SolidColorBrush(Windows.UI.Color.FromArgb(0x1F, 0x3D, 0xDC, 0x84)) : Res(chip.bg);
-        EmuWhat.Text = pads.Count == 0 ? "No virtual controllers yet"
+        EmuWhat.Text = stopped ? "Stopped: games read the real controllers"
+                     : pads.Count == 0 ? "No virtual controllers yet"
                      : emulated.Count == 0 ? "No virtual controllers: games read the real pads"
                      : $"{seeList} for {string.Join(", ", emulated.Select(p => "P" + p.Number))}";
 
@@ -160,6 +165,19 @@ public sealed partial class HomePage : Page
         Device.SelectPad(pad.Slot);
         ControllersPage.LastTab = "overview";
         MainWindow.NavigateTo("controller");
+    }
+
+    /// Stop / Start: every controller goes native (or back) without touching its saved settings.
+    private async void EmuToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.Engine is not { } eng) return;
+        eng.Emulation = !eng.Emulation;
+        Refresh();
+        EmuToggle.IsEnabled = false;
+        await System.Threading.Tasks.Task.Delay(2500); // controllers reconnect in their new setup
+        EmuToggle.IsEnabled = true;
+        if (App.Engine is { } e2) Device.RefreshPads(e2);
+        Refresh();
     }
 
     private void Pair_Click(object sender, RoutedEventArgs e)

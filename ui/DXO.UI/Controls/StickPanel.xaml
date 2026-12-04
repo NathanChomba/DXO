@@ -36,6 +36,8 @@
                         <Ellipse Fill="#FF101010" Stroke="#FF2A2A2A" StrokeThickness="1.5" />
                         <Ellipse x:Name="OuterRing" Stroke="#FF3A3A3A" StrokeThickness="1" StrokeDashArray="3 3" />
                         <Ellipse x:Name="InnerDisc" Fill="#1FFFFFFF" />
+                        <Rectangle x:Name="OuterBox" Stroke="#FF3A3A3A" StrokeThickness="1" StrokeDashArray="3 3" Visibility="Collapsed" />
+                        <Path x:Name="InnerCross" Fill="#1FFFFFFF" Visibility="Collapsed" />
                         <Canvas x:Name="Pad" Width="128" Height="128">
                             <Line X1="64" Y1="6" X2="64" Y2="122" Stroke="#FF1F1F1F" />
                             <Line X1="6" Y1="64" X2="122" Y2="64" Stroke="#FF1F1F1F" />
@@ -81,6 +83,21 @@
                         Header="Outer deadzone" AutomationProperties.Name="Outer deadzone"
                         ToolTipService.ToolTip="Reach full tilt before the physical edge" />
                 <TextBlock x:Name="OuterValue" Grid.Column="2" Style="{StaticResource DxoMono}" VerticalAlignment="Bottom" Margin="0,0,0,8" TextAlignment="Right" />
+            </Grid>
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE91F;" FontSize="14" Foreground="{StaticResource DxoTextSecondary}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Deadzone shape" />
+                    <TextBlock x:Name="ShapeNote" Style="{StaticResource DxoCaption}" />
+                </StackPanel>
+                <Grid Grid.Column="2" Width="168" Background="#FF1C1C1C" CornerRadius="10" Padding="3" ColumnSpacing="2">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <ToggleButton x:Name="ShapeRound" Content="Round" Click="Shape_Click" HorizontalAlignment="Stretch" Height="30" CornerRadius="8" BorderThickness="0"
+                                  ToolTipService.ToolTip="Ignores small movement in every direction" />
+                    <ToggleButton x:Name="ShapeSquare" Grid.Column="1" Content="Square" Click="Shape_Click" HorizontalAlignment="Stretch" Height="30" CornerRadius="8" BorderThickness="0"
+                                  ToolTipService.ToolTip="Each axis on its own: straight lines stay straight" />
+                </Grid>
             </Grid>
             <Grid ColumnSpacing="10">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="44" /></Grid.ColumnDefinitions>

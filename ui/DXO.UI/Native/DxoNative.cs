@@ -164,7 +164,7 @@ public struct DxoRadial
 internal static partial class DxoNative
 {
     private const string Dll = "dxo_core.dll";
-    public const uint ExpectedAbi = 15;
+    public const uint ExpectedAbi = 16;
 
     [LibraryImport(Dll)] public static partial uint dxo_abi_version();
 
@@ -184,6 +184,11 @@ internal static partial class DxoNative
     [LibraryImport(Dll)] public static partial byte dxo_get_virtual(IntPtr engine, out DxoVirtual v);
     [LibraryImport(Dll)] public static partial void dxo_set_virtual(IntPtr engine, byte target, byte hidePhysical, byte rumblePassthrough);
     [LibraryImport(Dll)] public static partial void dxo_reconnect(IntPtr engine);
+    // ---- power off, player slots, emulation stop (ABI 16) ----
+    [LibraryImport(Dll)] public static partial void dxo_power_off(IntPtr engine, byte slot);
+    [LibraryImport(Dll)] public static partial void dxo_move_to_slot(IntPtr engine, byte from, byte to);
+    [LibraryImport(Dll)] public static partial void dxo_set_emulation(IntPtr engine, byte on);
+    [LibraryImport(Dll)] public static partial byte dxo_get_emulation(IntPtr engine);
     [LibraryImport(Dll)] public static partial void dxo_set_include_generic(IntPtr engine, byte on);
     [LibraryImport(Dll)] public static partial void dxo_set_chords(IntPtr engine, byte on);
     [LibraryImport(Dll)] public static partial byte dxo_take_window_toggle(IntPtr engine);
@@ -338,6 +343,16 @@ public sealed unsafe class DxoEngine : IDisposable
     public static void TestSpin(int px, uint delayMs) => DxoNative.dxo_test_spin(px, delayMs);
 
     public void Reconnect() => DxoNative.dxo_reconnect(_h);
+    /// Turn a Bluetooth controller off (USB pads ignore it).
+    public void PowerOff(int slot) => DxoNative.dxo_power_off(_h, (byte)slot);
+    /// Give the controller in player slot `from` slot `to`; one already there swaps.
+    public void MoveToSlot(int from, int to) => DxoNative.dxo_move_to_slot(_h, (byte)from, (byte)to);
+    /// Home's Stop / Start: off = every controller native until started again.
+    public bool Emulation
+    {
+        get => DxoNative.dxo_get_emulation(_h) != 0;
+        set => DxoNative.dxo_set_emulation(_h, (byte)(value ? 1 : 0));
+    }
 
     // ---- on-screen keyboard ----
     /// Open or not, which layer, where the highlight is.

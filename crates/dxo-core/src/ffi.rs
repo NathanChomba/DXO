@@ -13,7 +13,7 @@ use std::ffi::{c_char, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 
-pub const DXO_ABI_VERSION: u32 = 15; // 15: quick-menu stick angle (DxoRadial 16 bytes); 14: milestone 11 keyboard (4 rows, Ctrl/Win/Alt, docking, pad idle time); 13: milestone 7 (on-screen keyboard, quick menu, editable chords); 12: 0.3 profile fields (chords, stages, flick, light, triggers), features, fullscreen, test spin; earlier: 2: virtual-device controls, 3: profile editor, 4: motion, 5: diagnostics, 6: DS4 target + other pads, 7: multiple controllers, 8: per-controller settings, 9: controller navigation (raw nav), 10: system chords, 11: diag-active gate
+pub const DXO_ABI_VERSION: u32 = 16; // 16: power off, move player slot, emulation stop/start; 15: quick-menu stick angle (DxoRadial 16 bytes); 14: milestone 11 keyboard (4 rows, Ctrl/Win/Alt, docking, pad idle time); 13: milestone 7 (on-screen keyboard, quick menu, editable chords); 12: 0.3 profile fields (chords, stages, flick, light, triggers), features, fullscreen, test spin; earlier: 2: virtual-device controls, 3: profile editor, 4: motion, 5: diagnostics, 6: DS4 target + other pads, 7: multiple controllers, 8: per-controller settings, 9: controller navigation (raw nav), 10: system chords, 11: diag-active gate
 
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
@@ -785,6 +785,42 @@ pub unsafe extern "C" fn dxo_select_pad(h: *mut Engine, slot: u8) {
             e.select(slot as usize);
         }
     })
+}
+
+/// Turn the controller in `slot` off (Bluetooth only). ABI 16.
+#[no_mangle]
+pub unsafe extern "C" fn dxo_power_off(h: *mut Engine, slot: u8) {
+    guard((), || {
+        if let Some(e) = engine(h) {
+            e.power_off(slot as usize);
+        }
+    })
+}
+
+/// Move the controller in player slot `from` to `to` (swapping with one
+/// already there). Both reconnect. ABI 16.
+#[no_mangle]
+pub unsafe extern "C" fn dxo_move_to_slot(h: *mut Engine, from: u8, to: u8) {
+    guard((), || {
+        if let Some(e) = engine(h) {
+            e.move_to_slot(from as usize, to as usize);
+        }
+    })
+}
+
+/// Home's Stop / Start: 0 = every controller native until started again. ABI 16.
+#[no_mangle]
+pub unsafe extern "C" fn dxo_set_emulation(h: *mut Engine, on: u8) {
+    guard((), || {
+        if let Some(e) = engine(h) {
+            e.set_emulation(on != 0);
+        }
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn dxo_get_emulation(h: *mut Engine) -> u8 {
+    guard(1, || engine(h).map_or(1, |e| e.emulation() as u8))
 }
 
 /// The slot per-controller calls act on right now.

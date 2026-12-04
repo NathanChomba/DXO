@@ -280,6 +280,9 @@ public sealed partial class MainWindow : Window
         CardBatteryNote.Text = pad.BatteryNote;
         CardBattery.Foreground = CardBatteryNote.Foreground = CardBatteryIcon.Foreground = pad.BatteryBrush;
         CardBatteryIcon.Glyph = pad.Charging ? "\uE83E" : pad.BatteryLow ? "\uE851" : "\uE83F";
+        CardSlotBox.SelectedIndex = Math.Clamp(pad.Slot, 0, 3);
+        CardPowerOff.IsEnabled = pad.Bluetooth;
+        CardPowerNote.Text = pad.Bluetooth ? "Switches the controller off now" : "Bluetooth only: unplug a USB pad";
         CardHideNote.Text = SetupCheck.HidHideInstalled ? "HidHide ready" : "HidHide isn't installed";
         CardHideNote.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[SetupCheck.HidHideInstalled ? "DxoSuccess" : "DxoWarning"];
         CardLinkIcon.Glyph = pad.TransportGlyph;
@@ -426,6 +429,21 @@ public sealed partial class MainWindow : Window
     }
 
     private void CardClose_Click(object sender, RoutedEventArgs e) => CloseCard();
+
+    /// Player slot: move this pad there; a pad already in it takes this one's place.
+    private void CardSlot_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_cardLoading || _cardPad is null || CardSlotBox.SelectedIndex < 0 || CardSlotBox.SelectedIndex == _cardPad.Slot) return;
+        App.Engine?.MoveToSlot(_cardPad.Slot, CardSlotBox.SelectedIndex);
+        CloseCard(); // both pads reconnect into their new slots; their circles move
+    }
+
+    private void CardPowerOff_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cardPad is null || !_cardPad.Bluetooth) return;
+        App.Engine?.PowerOff(_cardPad.Slot);
+        CloseCard();
+    }
 
     /// Which one is this? A short rumble and two light flashes on that pad only.
     private async void CardIdentify_Click(object sender, RoutedEventArgs e)
