@@ -21,8 +21,15 @@ public sealed partial class HomePage : Page
 {
     private DeviceViewModel Device => App.Device;
     private readonly Dictionary<ControllerVisualizer, PadViewModel> _drawings = new();
+    /// The summary lines read several pads' live values: refresh them with the cards,
+    /// so "Games see" on a card and the Emulation card can never disagree.
+    private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
-    public HomePage() => InitializeComponent();
+    public HomePage()
+    {
+        InitializeComponent();
+        _refresh.Tick += (_, _) => Refresh();
+    }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -31,6 +38,7 @@ public sealed partial class HomePage : Page
         Device.PadsChanged += Refresh;
         SwitchMenu.Opening += SwitchMenu_Opening;
         Refresh();
+        _refresh.Start();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -38,6 +46,7 @@ public sealed partial class HomePage : Page
         Device.StateUpdated -= OnState;
         Device.PadsChanged -= Refresh;
         SwitchMenu.Opening -= SwitchMenu_Opening;
+        _refresh.Stop();
     }
 
     private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
@@ -76,7 +85,8 @@ public sealed partial class HomePage : Page
         var pads = Device.Pads.ToList();
         foreach (var (v, pad) in _drawings) v.LoadSkin(ControllerVisualizer.SkinFor(pad.Kind));
 
-        var emulated = pads.Where(p => p.GamesSee != "Your real controller").ToList();
+        bool stoppedNow = App.Engine is { } en && !en.Emulation;
+        var emulated = stoppedNow ? new List<PadViewModel>() : pads.Where(p => p.GamesSee != "Your real controller").ToList();
         string seeList = string.Join(", ", emulated.GroupBy(p => p.GamesSee).Select(g => g.Count() > 1 ? $"{g.Count()} × {g.Key}" : g.Key));
 
         Summary.Text = pads.Count switch

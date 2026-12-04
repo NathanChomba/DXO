@@ -125,28 +125,48 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PadViewModel">
-                        <Button Click="Circle_Click" Width="40" Height="40" Padding="0" CornerRadius="20"
-                                Background="Transparent" BorderThickness="0" FocusVisualMargin="-3"
-                                ToolTipService.ToolTip="{x:Bind CircleTip, Mode=OneWay}"
-                                AutomationProperties.Name="{x:Bind CircleTip, Mode=OneWay}">
-                            <Grid Width="40" Height="40">
-                                <Ellipse Fill="{x:Bind CircleFill, Mode=OneWay}" Stroke="{StaticResource DxoSurfaceRaised}" StrokeThickness="3" />
-                                <Ellipse Stroke="{x:Bind RingBrush, Mode=OneWay}" StrokeThickness="3"
-                                         StrokeDashArray="{x:Bind RingDash, Mode=OneWay}" StrokeDashCap="Round"
-                                         Visibility="{x:Bind RingVisibility, Mode=OneWay}" RenderTransformOrigin="0.5,0.5">
-                                    <Ellipse.RenderTransform><RotateTransform Angle="-90" /></Ellipse.RenderTransform>
-                                </Ellipse>
-                                <TextBlock Text="{x:Bind Number, Mode=OneWay}" FontSize="13" FontWeight="Bold"
-                                           Foreground="{StaticResource DxoWhite}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                <Border Width="14" Height="14" CornerRadius="7" Margin="0,-2,-2,0" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Background="{StaticResource DxoWhite}" Visibility="{x:Bind ChargingVisibility, Mode=OneWay}">
-                                    <FontIcon Glyph="&#xE945;" FontSize="8" Foreground="{StaticResource DxoObsidian}" />
-                                </Border>
-                                <Ellipse Width="11" Height="11" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                         Fill="{StaticResource DxoWarning}" Stroke="{StaticResource DxoObsidian}" StrokeThickness="2"
-                                         Visibility="{x:Bind FaultVisibility, Mode=OneWay}" />
-                            </Grid>
-                        </Button>
+                        <!-- The badges sit beside the button, not inside it, so its rounded
+                             corners can't clip them. Top right: charging. Bottom left: USB or
+                             Bluetooth. Bottom right: amber ! = a real fault, grey pause = games
+                             read the real pad (native, or emulation stopped). -->
+                        <Grid Width="50" Height="46">
+                            <Button Click="Circle_Click" Width="40" Height="40" Padding="0" CornerRadius="20"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Background="Transparent" BorderThickness="0" FocusVisualMargin="-3"
+                                    ToolTipService.ToolTip="{x:Bind CircleTip, Mode=OneWay}"
+                                    AutomationProperties.Name="{x:Bind CircleTip, Mode=OneWay}">
+                                <Grid Width="40" Height="40">
+                                    <Ellipse Fill="{x:Bind CircleFill, Mode=OneWay}" Stroke="{StaticResource DxoSurfaceRaised}" StrokeThickness="3" />
+                                    <Ellipse Stroke="{x:Bind RingBrush, Mode=OneWay}" StrokeThickness="3"
+                                             StrokeDashArray="{x:Bind RingDash, Mode=OneWay}" StrokeDashCap="Round"
+                                             Visibility="{x:Bind RingVisibility, Mode=OneWay}" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="-90" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <TextBlock Text="{x:Bind Number, Mode=OneWay}" FontSize="13" FontWeight="Bold"
+                                               Foreground="{StaticResource DxoWhite}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                            <Border Width="16" Height="16" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False"
+                                    Background="{StaticResource DxoWhite}" BorderBrush="{StaticResource DxoObsidian}" BorderThickness="2"
+                                    Visibility="{x:Bind ChargingVisibility, Mode=OneWay}">
+                                <FontIcon Glyph="&#xE945;" FontSize="7" Foreground="{StaticResource DxoObsidian}" />
+                            </Border>
+                            <Border Width="16" Height="16" CornerRadius="8" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                                    Background="{StaticResource DxoSurfaceRaised}" BorderBrush="{StaticResource DxoObsidian}" BorderThickness="2">
+                                <FontIcon Glyph="{x:Bind TransportBadge, Mode=OneWay}" FontSize="8" Foreground="{StaticResource DxoTextSecondary}" />
+                            </Border>
+                            <Border Width="16" Height="16" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                                    Background="{StaticResource DxoWarning}" BorderBrush="{StaticResource DxoObsidian}" BorderThickness="2"
+                                    Visibility="{x:Bind FaultVisibility, Mode=OneWay}">
+                                <TextBlock Text="!" FontSize="10" FontWeight="Bold" Foreground="{StaticResource DxoObsidian}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                            </Border>
+                            <Border Width="16" Height="16" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                                    Background="{StaticResource DxoSurfaceRaised}" BorderBrush="{StaticResource DxoObsidian}" BorderThickness="2"
+                                    Visibility="{x:Bind StateBadgeVisibility, Mode=OneWay}">
+                                <FontIcon Glyph="&#xE769;" FontSize="7" Foreground="{StaticResource DxoTextSecondary}" />
+                            </Border>
+                        </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

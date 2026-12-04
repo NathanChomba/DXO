@@ -53,6 +53,12 @@ public partial class PadViewModel : ObservableObject
     [ObservableProperty] private string _batteryPercentText = "";
     [ObservableProperty] private Microsoft.UI.Xaml.Media.Brush _batteryBrush = White;
     [ObservableProperty] private Visibility _connectedVisibility = Visibility.Visible;
+    /// USB or Bluetooth glyph on the circle.
+    [ObservableProperty] private string _transportBadge = "";
+    /// Grey pause badge: this pad runs native (or emulation is stopped).
+    [ObservableProperty] private Visibility _stateBadgeVisibility = Visibility.Collapsed;
+    private System.DateTime? _faultSince;
+    private static readonly string NL = System.Environment.NewLine;
 
     private static Microsoft.UI.Xaml.Media.Brush Res(string key) => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[key];
     private static readonly Microsoft.UI.Xaml.Media.Brush White = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
@@ -76,7 +82,7 @@ public partial class PadViewModel : ObservableObject
 
     public PadViewModel(int slot) => Slot = slot;
 
-    public void Update(PadInfo p)
+    public void Update(PadInfo p, bool emulationOn = true)
     {
         if (Id != p.Id || Profile != p.Profile) LightStale = true;
         Id = p.Id;
@@ -116,9 +122,24 @@ public partial class PadViewModel : ObservableObject
         ChargingVisibility = Charging ? Visibility.Visible : Visibility.Collapsed;
         BatteryPercentText = known ? $"{p.BatteryPercent}%" : "--";
         BatteryNote = !known ? "No battery" : Charging ? "Charging" : BatteryLow ? "Low" : "";
-        FaultText = p.ReportsPerSec == 0 ? "No input from the controller"
-                  : p.Target != 0 && !p.VirtualActive ? "Virtual controller isn't running" : "";
-        FaultVisibility = FaultText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        CircleTip = $"{PlayerText} · {Name} · {TransportText} {RateText}" + (known ? $" · {BatteryText}" : "") + (FaultText.Length > 0 ? $" · {FaultText}" : "");
+        // A fault only counts once it has lasted a few seconds: every (re)connect
+        // briefly has no reports and no virtual pad yet.
+        string fault = p.ReportsPerSec == 0 ? "No input from the controller"
+                     : emulationOn && p.Target != 0 && !p.VirtualActive ? "Virtual controller isn't running" : "";
+        if (fault.Length == 0) _faultSince = null;
+        else _faultSince ??= System.DateTime.UtcNow;
+        bool showFault = _faultSince is { } t && (System.DateTime.UtcNow - t).TotalSeconds >= 3;
+        FaultText = showFault ? fault : "";
+        FaultVisibility = showFault ? Visibility.Visible : Visibility.Collapsed;
+
+        // Circle badges: link (bottom left); fault, or native/stopped (bottom right).
+        TransportBadge = TransportGlyph;
+        bool native = !emulationOn || p.Target == 0;
+        StateBadgeVisibility = !showFault && native ? Visibility.Visible : Visibility.Collapsed;
+        string state = !emulationOn ? "Emulation stopped: games read the real pad"
+                     : p.Target == 0 ? "Native: games read the real pad"
+                     : p.Hidden ? $"Games see a virtual {GamesSee}, real pad hidden" : $"Games see a virtual {GamesSee}, real pad visible too";
+        CircleTip = $"{PlayerText} · {Name}" + NL + $"{TransportText} · {RateText}" + (known ? $" · {BatteryText}" : "")
+                  + NL + state + (showFault ? NL + FaultText : "");
     }
 }

@@ -133,6 +133,10 @@ struct Pad {
     calibrate_gyro: AtomicBool,
     /// UI asked to turn this (Bluetooth) controller off.
     power_off: AtomicBool,
+    /// The same controller was just plugged in over USB: this Bluetooth link steps aside.
+    yield_usb: AtomicBool,
+    /// The controller in this slot is on Bluetooth (set when its worker starts).
+    bluetooth: AtomicBool,
     diag: Mutex<Diag>,
     /// A worker is driving this slot right now.
     active: AtomicBool,
@@ -153,6 +157,8 @@ impl Pad {
             reconnect: AtomicBool::new(false),
             calibrate_gyro: AtomicBool::new(false),
             power_off: AtomicBool::new(false),
+            yield_usb: AtomicBool::new(false),
+            bluetooth: AtomicBool::new(false),
             diag: Mutex::new(Diag::default()),
             active: AtomicBool::new(false),
             controller_id: Mutex::new(None),
@@ -184,6 +190,10 @@ struct Shared {
     emulation_off: AtomicBool,
     /// Player-slot moves in progress: device path -> (slot it should take, until when).
     slot_pref: Mutex<HashMap<CString, (usize, Instant)>>,
+    /// Bluetooth links parked while the same controller is plugged in over USB
+    /// (one controller, never two): path -> (controller id, HidHide instance we
+    /// hid it under, since when). Hidden so games don't see it twice.
+    standby: Mutex<HashMap<CString, (String, Option<String>, Instant)>>,
     pads: Vec<Arc<Pad>>,
     selected: AtomicUsize,
     /// Engine-wide problem (no controller, HidHide missing...).
@@ -346,6 +356,7 @@ impl Engine {
             enable_virtual: cfg.enable_virtual,
             emulation_off: AtomicBool::new(false),
             slot_pref: Mutex::new(HashMap::new()),
+            standby: Mutex::new(HashMap::new()),
             pads: (0..MAX_PADS).map(|i| Arc::new(Pad::new(i))).collect(),
             selected: AtomicUsize::new(0),
             global_error: Mutex::new(None),
@@ -949,6 +960,25 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
         prev_paths = found.iter().map(|f| f.path.clone()).collect();
         cooldown.retain(|_, until| Instant::now() < *until);
 
+        // Parked Bluetooth links come back once their controller's USB cable is out.
+        sh.standby.lock().unwrap().retain(|path, (id, inst, since)| {
+            let usb_live = sh.pads.iter().any(|p| {
+                p.active.load(Ordering::Acquire)
+                    && !p.bluetooth.load(Ordering::Acquire)
+                    && p.controller_id.lock().unwrap().as_deref() == Some(id.as_str())
+            });
+            if usb_live || since.elapsed() < Duration::from_secs(10) {
+                return true;
+            }
+            if let (Some(h), Some(i)) = (hidhide.as_deref(), inst.as_deref()) {
+                if h.unhide(i).is_ok() {
+                    sh.hidden_log.remove(i);
+                }
+            }
+            log::info!("{id}: USB gone, Bluetooth link back in use ({})", path.to_string_lossy());
+            false
+        });
+
         let any_active = sh.pads.iter().any(|p| p.active.load(Ordering::Acquire));
         let mut open_error: Option<String> = None;
         for f in found {
@@ -957,6 +987,9 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
             }
             if waiting_for_slot(&sh, &f.path) {
                 continue; // being moved to a player slot that's still emptying
+            }
+            if sh.standby.lock().unwrap().contains_key(&f.path) {
+                continue; // Bluetooth side of a controller that's on USB right now
             }
             let Some(slot) = pick_slot(&sh, &f.path) else {
                 log::warn!("already driving {MAX_PADS} controllers; ignoring {}", f.product);
@@ -971,6 +1004,28 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
                     continue;
                 }
             };
+            // Who is this? One controller on both USB and Bluetooth is one controller:
+            // USB wins, the Bluetooth link is parked (and hidden) while the cable is in.
+            let id = dev.hardware_id();
+            let bt = dev.info.transport == Transport::Bluetooth;
+            let twin = sh
+                .pads
+                .iter()
+                .find(|p| p.active.load(Ordering::Acquire) && p.controller_id.lock().unwrap().as_deref() == Some(id.as_str()))
+                .cloned();
+            if let Some(twin) = twin {
+                drop(dev);
+                if bt {
+                    let inst = park_hidden(&sh, hidhide.as_deref(), &path);
+                    log::info!("{id}: already on USB (player {}); parking its Bluetooth link", twin.slot + 1);
+                    sh.standby.lock().unwrap().insert(path, (id, inst, Instant::now()));
+                } else if twin.bluetooth.load(Ordering::Acquire) {
+                    log::info!("{id}: plugged in over USB; taking over player {} from Bluetooth", twin.slot + 1);
+                    sh.slot_pref.lock().unwrap().insert(path, (twin.slot, Instant::now() + Duration::from_secs(10)));
+                    twin.yield_usb.store(true, Ordering::Release);
+                }
+                continue;
+            }
             let pad = sh.pads[slot].clone();
             // A different pad in this slot: start it fresh.
             let same = pad.path.lock().unwrap().as_ref() == Some(&path);
@@ -978,8 +1033,9 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
                 *pad.output_override.lock().unwrap() = None;
                 *pad.snapshot.lock().unwrap() = Snapshot::default();
             }
-            // Who is this? Load (or create) its saved settings, then pick its profile.
-            let id = dev.hardware_id();
+            // Load (or create) its saved settings, then pick its profile.
+            pad.bluetooth.store(bt, Ordering::Release);
+            pad.yield_usb.store(false, Ordering::Release);
             sh.controllers.lock().unwrap().get_or_create(&id, &dev.info.product);
             log::info!("controller {id} ({}) -> player {}", dev.info.product, slot + 1);
             *pad.controller_id.lock().unwrap() = Some(id);
@@ -1023,6 +1079,31 @@ fn manage(sh: Arc<Shared>, cfg: EngineConfig) {
     for w in workers.iter_mut() {
         if let Some(h) = w.take() {
             let _ = h.join();
+        }
+    }
+    // ...and parked Bluetooth links are given back to Windows.
+    for (_, (_, inst, _)) in sh.standby.lock().unwrap().drain() {
+        if let (Some(h), Some(i)) = (hidhide.as_deref(), inst.as_deref()) {
+            if h.unhide(i).is_ok() {
+                sh.hidden_log.remove(i);
+            }
+        }
+    }
+}
+
+/// Hide a parked Bluetooth link so games only see the USB side. None if
+/// HidHide isn't there (or the path can't be turned into an instance id).
+fn park_hidden(sh: &Shared, hh: Option<&HidHide>, path: &CString) -> Option<String> {
+    let h = hh?;
+    let id = hidhide::instance_id_from_path(&path.to_string_lossy())?;
+    match h.hide(&id) {
+        Ok(()) => {
+            sh.hidden_log.add(&id);
+            Some(id)
+        }
+        Err(e) => {
+            log::warn!("HidHide: could not hide parked Bluetooth link {id}: {e}");
+            None
         }
     }
 }
@@ -1130,6 +1211,7 @@ fn run_pad(sh: &Shared, pad: &Pad, dev: Device, hh: Option<Arc<HidHide>>) {
     let mut bias_rev = calib.revision;
     let mut bias_saved_at: Option<Instant> = None;
     let mut last_activity = Instant::now();
+    let mut yielded = false; // stepped aside for USB: stay hidden, parked
     let mut activity_ref = PadState::default();
     let bt_mac = ctl_id.as_deref().and_then(|id| id.strip_prefix("sony-")).map(str::to_string);
     let mut cemu: Option<CemuHookServer> = None;
@@ -1216,6 +1298,11 @@ fn run_pad(sh: &Shared, pad: &Pad, dev: Device, hh: Option<Arc<HidHide>>) {
         let (want_target, want_hide) = setup_of(sh, &profile);
         if want_target != conn.target || want_hide != conn.hide_requested {
             break format!("setup changed (target {:?}, hide {})", want_target, want_hide);
+        }
+        // ---- same controller plugged in over USB: step aside -----------------
+        if pad.yield_usb.swap(false, Ordering::AcqRel) {
+            yielded = true;
+            break "same controller plugged in over USB".into();
         }
         // ---- turn off from the UI (Bluetooth only) --------------------------
         if pad.power_off.swap(false, Ordering::AcqRel) {
@@ -1528,7 +1615,16 @@ fn run_pad(sh: &Shared, pad: &Pad, dev: Device, hh: Option<Arc<HidHide>>) {
     bindings::send(&runner.release_all()); // never leave a key held down
     bindings::send(&pointer.release());
     drop(writer); // finish the last output report, close the output handle
-    if let (Some(h), Some(id)) = (hh.as_deref(), conn.hidden_instance.as_deref()) {
+    if yielded {
+        // Parked behind the USB link: keep (or make) it hidden so games never
+        // see this controller twice. The manager unhides it when USB goes.
+        let path = pad.path.lock().unwrap().clone();
+        let cid = pad.controller_id.lock().unwrap().clone();
+        let inst = conn.hidden_instance.clone().or_else(|| path.as_ref().and_then(|p| park_hidden(sh, hh.as_deref(), p)));
+        if let (Some(path), Some(cid)) = (path, cid) {
+            sh.standby.lock().unwrap().insert(path, (cid, inst, Instant::now()));
+        }
+    } else if let (Some(h), Some(id)) = (hh.as_deref(), conn.hidden_instance.as_deref()) {
         match h.unhide(id) {
             Ok(()) => sh.hidden_log.remove(id),
             Err(e) => log::warn!("HidHide: unhide {id} failed: {e}"), // stays in the log: next start retries
@@ -1724,6 +1820,7 @@ mod tests {
             enable_virtual: false,
             emulation_off: AtomicBool::new(false),
             slot_pref: Mutex::new(HashMap::new()),
+            standby: Mutex::new(HashMap::new()),
             pads: (0..MAX_PADS).map(|i| Arc::new(Pad::new(i))).collect(),
             selected: AtomicUsize::new(0),
             global_error: Mutex::new(None),

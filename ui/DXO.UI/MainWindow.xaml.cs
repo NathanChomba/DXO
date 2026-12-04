@@ -225,9 +225,9 @@ public sealed partial class MainWindow : Window
         if (Nav.SettingsItem is not FrameworkElement s || s.ActualHeight <= 0 || Root.ActualHeight <= 0) return;
         var at = s.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0));
         double bottom = Math.Max(0, Math.Round(Root.ActualHeight - at.Y + 4));
-        var m = new Thickness(Math.Round(at.X), 0, 0, bottom);
+        // The rail is 56 wide (circles plus their badges), centred on the Settings icon.
+        var m = new Thickness(Math.Max(0, Math.Round(at.X + s.ActualWidth / 2 - PadRail.Width / 2)), 0, 0, bottom);
         if (PadRail.Margin != m) PadRail.Margin = m; // only on a real change: this runs from LayoutUpdated
-        if (PadRail.Width != s.ActualWidth) PadRail.Width = s.ActualWidth;
     }
 
     /// The selected controller changed (or one came or went): pages show

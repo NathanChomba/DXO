@@ -175,7 +175,7 @@ public partial class DeviceViewModel : ObservableObject
                 Pads.Insert(at, vm);
                 changed = true;
             }
-            vm.Update(p);
+            vm.Update(p, e.Emulation);
             if (vm.LightStale)
             {
                 vm.LightStale = false;
