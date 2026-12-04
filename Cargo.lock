@@ -332,7 +332,7 @@ dependencies = [
 
 [[package]]
 name = "dxo-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ctrlc",
  "dxo-core",
@@ -343,7 +343,7 @@ dependencies = [
 
 [[package]]
 name = "dxo-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "cpal",
  "crc32fast",

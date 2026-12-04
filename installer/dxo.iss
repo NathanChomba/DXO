@@ -5,7 +5,7 @@
 ; checks for them and links to their downloads.
 
 #ifndef MyVersion
-  #define MyVersion "0.4.0"
+  #define MyVersion "0.5.0"
 #endif
 ; Which published folder to pack, and the installer's file name. package.ps1
 ; sets both: the standard build (dist\DXO) and the one with .NET bundled

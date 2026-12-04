@@ -46,7 +46,7 @@ installed one share the same data folder:
     settings.json      app settings
     profiles\          your profiles
     controllers.toml   remembered controllers and player slots
-    library.json, art\ the Games page
+    library.json, art\ the Play page
     hidden.txt         controllers DXO is hiding right now
 Press Win+R and paste %LOCALAPPDATA%\DXO to open it. Copy that folder to
 back up or move your setup; delete it for a clean start.
@@ -61,6 +61,14 @@ Handy shortcuts (hold PS, then press):
   PS + Options = on-screen keyboard (types into any app)
   PS + R3 = quick menu (media, volume, screenshot...)
 You can change all of these on the Shortcuts page.
+
+New in 0.5
+----------
+- Console-style Play page: icon tabs, a big Jump back in view and a new
+  game page with a Play with... panel for profiles and outputs.
+- Steam and Epic games start through their own launcher.
+- Settings in categories, and you can reorder the sidebar icons
+  (drag, right-click, Alt+Up/Down, or Options on the controller).
 
 New in 0.4
 ----------

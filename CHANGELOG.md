@@ -5,6 +5,47 @@ while DXO is below 1.0, any release may change settings or profiles.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+The Play page goes console-style, games start through their own launcher, and
+Settings and the sidebar are easier to find your way around.
+
+### Highlights
+- **Console-style Play page.** Sections across the top as round icon tabs
+  (Jump back in, All games, Favourites, With a profile); L1 / R1 moves between them.
+- **Jump back in.** The highlighted game fills the page over its own art with
+  its title, developer, year, time played, genres, description and the profile
+  it runs with, above a Recently played row where the highlighted cover is
+  much larger and has a white ring.
+- **New game page.** A compact block in the corner leaves the artwork clear,
+  with picture dots and Next picture. **Play with…** slides in from the right
+  to pick the profile for every controller or for each one, and what games
+  see per controller. Remember keeps those choices for when you start the
+  game from DXO.
+- **Games start through their launcher.** Steam games start through Steam
+  and Epic games through the Epic launcher, so they no longer fail with
+  "can not access Steam client". Games already in your library learn this
+  from a quiet rescan when Play opens.
+- **Settings in categories**, and a **sidebar you can reorder**: drag an
+  icon, right-click it for Move up / Move down / Reset, use Alt+Up / Alt+Down,
+  or highlight it with the controller and press Options.
+
+### Added
+- ESRB rating badges from the Steam and RAWG lookups (looked up once for games
+  already in your library).
+- Grid sections with big covers, source and sort filters, and scan and add.
+- New and profile badges on covers.
+
+### Changed
+- Back steps out in order: trailer, then Play with…, then the game page, then
+  the sections, then the sidebar.
+- The yellow "no controller" banner is gone; warning strips follow the theme.
+- Artwork fades into the window colour in both themes.
+- Steam games added by hand are labelled Steam.
+
+### Fixed
+- The library's top bar no longer shows through the game page.
+
 ## [0.4.0] - 2026-12-04
 
 The UI overhaul (milestone 11): a new look, a new layout, and the controller at
@@ -224,6 +265,7 @@ First review build.
 - System chords (PS + button).
 - Tray, start with Windows, installer, diagnostics.
 
+[0.5.0]: https://github.com/NathanChomba/DXO/releases/tag/v0.5.0
 [0.4.0]: https://github.com/NathanChomba/DXO/releases/tag/v0.4.0
 [0.3.0]: https://github.com/NathanChomba/DXO/releases/tag/v0.3.0
 [0.2.0]: https://github.com/NathanChomba/DXO/releases/tag/v0.2.0
