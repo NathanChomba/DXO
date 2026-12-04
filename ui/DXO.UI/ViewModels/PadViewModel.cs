@@ -134,10 +134,11 @@ public partial class PadViewModel : ObservableObject
 
         // Circle badges: link (bottom left); fault, or native/stopped (bottom right).
         TransportBadge = TransportGlyph;
-        bool native = !emulationOn || p.Target == 0;
-        StateBadgeVisibility = !showFault && native ? Visibility.Visible : Visibility.Collapsed;
+        // Native is a normal way to play (Steam Input, games that read the pad): no badge.
+        // The pause badge is only for Home's Stop.
+        StateBadgeVisibility = !showFault && !emulationOn ? Visibility.Visible : Visibility.Collapsed;
         string state = !emulationOn ? "Emulation stopped: games read the real pad"
-                     : p.Target == 0 ? "Native: games read the real pad"
+                     : p.Target == 0 ? "Native: games and Steam Input read the real pad; DXO chords and quick menu still work"
                      : p.Hidden ? $"Games see a virtual {GamesSee}, real pad hidden" : $"Games see a virtual {GamesSee}, real pad visible too";
         CircleTip = $"{PlayerText} · {Name}" + NL + $"{TransportText} · {RateText}" + (known ? $" · {BatteryText}" : "")
                   + NL + state + (showFault ? NL + FaultText : "");

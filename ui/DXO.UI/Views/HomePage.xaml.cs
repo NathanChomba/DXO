@@ -107,13 +107,13 @@ public sealed partial class HomePage : Page
             : pads.Count == 0 ? ("Idle", "DxoTextSecondary", "DxoSurfaceRaised")
             : fault ? ("Needs a look", "DxoWarning", "DxoSurfaceRaised")
             : emulated.Count > 0 ? ("Running", "DxoSuccess", "")
-            : ("Off", "DxoTextSecondary", "DxoSurfaceRaised");
+            : ("Native", "DxoTextSecondary", "DxoSurfaceRaised");
         EmuText.Text = chip.text;
         EmuText.Foreground = EmuDot.Fill = Res(chip.brush);
         EmuChip.Background = chip.bg.Length == 0 ? new SolidColorBrush(Windows.UI.Color.FromArgb(0x1F, 0x3D, 0xDC, 0x84)) : Res(chip.bg);
         EmuWhat.Text = stopped ? "Stopped: games read the real controllers"
                      : pads.Count == 0 ? "No virtual controllers yet"
-                     : emulated.Count == 0 ? "No virtual controllers: games read the real pads"
+                     : emulated.Count == 0 ? "Native: games and Steam Input read the real pads"
                      : $"{seeList} for {string.Join(", ", emulated.Select(p => "P" + p.Number))}";
 
         int hidden = pads.Count(p => p.Hidden);

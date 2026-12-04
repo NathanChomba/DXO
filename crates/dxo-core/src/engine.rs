@@ -1099,6 +1099,19 @@ fn park_hidden(sh: &Shared, hh: Option<&HidHide>, path: &CString) -> Option<Stri
     match h.hide(&id) {
         Ok(()) => {
             sh.hidden_log.add(&id);
+            // Apps that already had it open (Steam Input, a game) keep their handle
+            // until the device restarts; restart it once so they let go and only the
+            // USB link is left. Same as connect() does for a newly hidden pad.
+            let mut cycled = sh.cycled.lock().unwrap();
+            cycled.retain(|_, t| t.elapsed() < Duration::from_secs(30));
+            if !cycled.contains_key(&id) {
+                cycled.insert(id.clone(), Instant::now());
+                drop(cycled);
+                match crate::sysdev::restart_device(&id) {
+                    Ok(()) => log::info!("restarted parked Bluetooth link {id} so other apps let go of it"),
+                    Err(e) => log::warn!("parked link restart skipped: {e}"),
+                }
+            }
             Some(id)
         }
         Err(e) => {

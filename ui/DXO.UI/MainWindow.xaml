@@ -127,8 +127,8 @@
                     <DataTemplate x:DataType="vm:PadViewModel">
                         <!-- The badges sit beside the button, not inside it, so its rounded
                              corners can't clip them. Top right: charging. Bottom left: USB or
-                             Bluetooth. Bottom right: amber ! = a real fault, grey pause = games
-                             read the real pad (native, or emulation stopped). -->
+                             Bluetooth. Bottom right: amber ! = a real fault, grey pause = emulation
+                             stopped on Home. Native mode is normal and gets no badge. -->
                         <Grid Width="50" Height="46">
                             <Button Click="Circle_Click" Width="40" Height="40" Padding="0" CornerRadius="20"
                                     HorizontalAlignment="Center" VerticalAlignment="Center"
