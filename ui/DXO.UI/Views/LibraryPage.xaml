@@ -295,6 +295,7 @@
                                             ToolTipService.ToolTip="Has its own profile">
                                         <FontIcon Glyph="&#xE81E;" FontSize="12" />
                                     </Border>
+                                    <Border Visibility="{Binding RingVisibility}" BorderBrush="{ThemeResource DxoAccent}" BorderThickness="3" CornerRadius="10" />
                                 </Grid>
                             </DataTemplate>
                         </GridView.ItemTemplate>
@@ -351,6 +352,7 @@
                                                 Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8">
                                             <FontIcon Glyph="&#xE81E;" FontSize="12" />
                                         </Border>
+                                        <Border Visibility="{Binding RingVisibility}" BorderBrush="{ThemeResource DxoAccent}" BorderThickness="3" CornerRadius="10" />
                                     </Grid>
                                     <StackPanel Visibility="{Binding NameVisibility}" Spacing="2">
                                         <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />

@@ -63,6 +63,8 @@ public sealed class LibraryGame
     /// ESRB rating code (E, E10+, T, M, AO, RP) from the online lookup, or "".
     public string Esrb { get; set; } = "";
     public bool EsrbTried { get; set; }
+    /// How the game's own launcher starts it (from the scan), or "": then Steam by app id, else the .exe.
+    public string LaunchUri { get; set; } = "";
     public Dictionary<string, string> Outputs { get; set; } = new();
 }
 
@@ -140,13 +142,41 @@ public static class GameLibrary
             var known = games.FirstOrDefault(g => g.Exe.Equals(f.Exe, StringComparison.OrdinalIgnoreCase));
             if (known is not null)
             {
-                if (known.Folder.Length == 0) known.Folder = f.Folder; // learn where it is installed
+                Learn(known, f);
                 continue;
             }
-            games.Add(new LibraryGame { Name = f.Name, Exe = f.Exe, Folder = f.Folder, Source = f.Source, Added = DateTime.Now });
+            games.Add(new LibraryGame
+            {
+                Name = f.Name, Exe = f.Exe, Folder = f.Folder, Source = f.Source, Added = DateTime.Now,
+                LaunchUri = f.LaunchUri, SteamAppId = f.SteamAppId,
+            });
             added++;
         }
         return added;
+    }
+
+    /// Fill in what a scan knows about a game already in the library (also one
+    /// added by hand): where it is installed and how its launcher starts it.
+    private static bool Learn(LibraryGame known, FoundGame f)
+    {
+        bool changed = false;
+        if (known.Folder.Length == 0 && f.Folder.Length > 0) { known.Folder = f.Folder; changed = true; }
+        if (known.LaunchUri.Length == 0 && f.LaunchUri.Length > 0) { known.LaunchUri = f.LaunchUri; changed = true; }
+        if (known.SteamAppId == 0 && f.SteamAppId != 0) { known.SteamAppId = f.SteamAppId; changed = true; }
+        return changed;
+    }
+
+    /// Update launch details of games already in the library, adding nothing. True if any changed.
+    public static bool LearnLaunchInfo(List<LibraryGame> games, IEnumerable<FoundGame> found)
+    {
+        bool changed = false;
+        foreach (var f in found)
+        {
+            if (f.Exe.Length == 0) continue;
+            foreach (var g in games.Where(g => g.Exe.Equals(f.Exe, StringComparison.OrdinalIgnoreCase)))
+                changed |= Learn(g, f);
+        }
+        return changed;
     }
 
     /// Where the game's program is: the saved path, else a search of its

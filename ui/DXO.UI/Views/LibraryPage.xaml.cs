@@ -45,9 +45,12 @@ public sealed class LibraryItem : INotifyPropertyChanged
             if (_highlighted == value) return;
             _highlighted = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NameVisibility)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RingVisibility)));
         }
     }
     public Visibility NameVisibility => _highlighted ? Visibility.Visible : Visibility.Collapsed;
+    /// The white ring on the highlighted cover, whether or not it has keyboard focus.
+    public Visibility RingVisibility => _highlighted ? Visibility.Visible : Visibility.Collapsed;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -203,9 +206,22 @@ public sealed partial class LibraryPage : Page, ITabbedPage
             _games = GameLibrary.Load();
             SetSection(Jump, focus: false);
             if (_games.Count == 0) await ScanAsync(); // first visit: look for installed games
+            else LearnLaunchInfoAsync();
             await FillMissingAsync();
         }
         catch (Exception ex) { App.LogCrash("LibraryPage", ex); }
+    }
+
+    /// Quietly read the launchers' lists again so games already in the library
+    /// (hand-added ones too) learn how their launcher starts them. Adds nothing.
+    private async void LearnLaunchInfoAsync()
+    {
+        try
+        {
+            var found = await Task.Run(() => GameScanner.Scan());
+            if (GameLibrary.LearnLaunchInfo(_games, found)) GameLibrary.Save(_games);
+        }
+        catch (Exception ex) { App.LogCrash("LibraryPage.LearnLaunchInfo", ex); }
     }
 
     /// The selected controller and its battery, top right.
@@ -1198,16 +1214,18 @@ public sealed partial class LibraryPage : Page, ITabbedPage
     {
         try { GameLinks.ApplyRemembered(g); } // what games see, as this game remembers it
         catch (Exception ex) { App.LogCrash("LibraryPage.ApplyRemembered", ex); }
+        // Through the game's own launcher when it has one: a Steam game run straight
+        // from its .exe often can't reach the Steam client ("can not access Steam client").
+        string launcher = g.LaunchUri.Length > 0 ? g.LaunchUri : g.SteamAppId != 0 ? $"steam://rungameid/{g.SteamAppId}" : "";
+        if (launcher.Length > 0)
+        {
+            OpenAddress(launcher);
+            Started(g);
+            return;
+        }
         string? exe = GameLibrary.ResolveExe(g);
         if (exe is null)
         {
-            // A Steam game DXO can't find on disk can still be started through Steam.
-            if (g.SteamAppId != 0)
-            {
-                OpenAddress($"steam://rungameid/{g.SteamAppId}");
-                Started(g);
-                return;
-            }
             CloseDetails();
             SetStatus($"DXO doesn't know where {g.Name} is installed. Open it, choose More, then Edit, and pick its .exe file.");
             return;

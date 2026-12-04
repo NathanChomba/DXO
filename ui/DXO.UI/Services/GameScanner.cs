@@ -8,7 +8,8 @@ using Microsoft.Win32;
 
 namespace DXO.UI.Services;
 
-public sealed record FoundGame(string Name, string Source, string Exe, string Folder);
+/// LaunchUri: how the game's own launcher starts it (steam://..., com.epicgames.launcher://...), or "".
+public sealed record FoundGame(string Name, string Source, string Exe, string Folder, string LaunchUri = "", int SteamAppId = 0);
 
 /// Finds installed games without any launcher API: reads Steam's library
 /// manifests, Epic's install manifests and GOG's registry entries directly.
@@ -31,6 +32,7 @@ public static class GameScanner
     private static readonly Regex VdfPath = new("\"path\"\\s+\"([^\"]+)\"", RegexOptions.Compiled);
     private static readonly Regex AcfName = new("\"name\"\\s+\"([^\"]+)\"", RegexOptions.Compiled);
     private static readonly Regex AcfDir = new("\"installdir\"\\s+\"([^\"]+)\"", RegexOptions.Compiled);
+    private static readonly Regex AcfId = new("\"appid\"\\s+\"(\\d+)\"", RegexOptions.Compiled);
 
     /// Tools that show up as Steam "apps" but aren't games.
     private static readonly string[] SteamSkip =
@@ -63,7 +65,10 @@ public static class GameScanner
                     continue;
                 string folder = Path.Combine(apps, "common", dir);
                 if (!Directory.Exists(folder)) continue;
-                yield return new FoundGame(name, "Steam", GuessExe(folder), folder);
+                // Steam games start through Steam: run directly, many can't reach the Steam client.
+                int.TryParse(AcfId.Match(text).Groups[1].Value, out int appId);
+                yield return new FoundGame(name, "Steam", GuessExe(folder), folder,
+                                           appId > 0 ? $"steam://rungameid/{appId}" : "", appId);
             }
         }
     }
@@ -85,8 +90,14 @@ public static class GameScanner
                 string name = r.TryGetProperty("DisplayName", out var n) ? n.GetString() ?? "" : "";
                 string folder = r.TryGetProperty("InstallLocation", out var l) ? l.GetString() ?? "" : "";
                 string launch = r.TryGetProperty("LaunchExecutable", out var x) ? x.GetString() ?? "" : "";
+                string Prop(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+                string app = Prop("AppName"), ns = Prop("CatalogNamespace"), id = Prop("CatalogItemId");
+                // Epic games start through the launcher, so sign-in and overlays work.
+                string uri = app.Length == 0 ? ""
+                    : ns.Length > 0 && id.Length > 0 ? $"com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=launch&silent=true"
+                    : $"com.epicgames.launcher://apps/{app}?action=launch&silent=true";
                 if (name.Length > 0 && Directory.Exists(folder))
-                    g = new FoundGame(name, "Epic", launch.Length > 0 ? Path.GetFileName(launch) : GuessExe(folder), folder);
+                    g = new FoundGame(name, "Epic", launch.Length > 0 ? Path.GetFileName(launch) : GuessExe(folder), folder, uri);
             }
             catch { /* skip broken manifests */ }
             if (g is not null) yield return g;
